@@ -31,3 +31,5 @@ as operational.
 - Prefer Python, then simple LlamaIndex/Gemma4:e4b RAG, then Gemma4:31b-cloud, then Hermes with DeepSeek V4.1 Flash Cloud for difficult work and direct Tomi chat. Cache repetitive read-only RAG for at least 24 hours with appropriate invalidation and isolation.
 - Public integration code, safe examples and reusable skills belong in PCM. Private deployment configuration belongs in LaclauGPT-Private; inject secrets securely, never commit plaintext credentials or keys. Never publish private research data or operational payloads.
 - Keep LaclauGPT empirical methodology separate from speculative PCM theory. Preserve human oversight, least privilege and existing participant rights. Keep implementation simple, readable and explainable; do not present planned functionality as deployed.
+
+- The experimental LaclauGPT deployment admits only Tomi Toivio as human researcher. Future researchers need distinct authenticated identities, private conversation scopes and explicit grants; never hard-code a shared human identity.
