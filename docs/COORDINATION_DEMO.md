@@ -1,0 +1,59 @@
+# Coordination demonstration: what has actually been run (#100)
+
+The coordination prototype is real code, and this page is its transcript. `tools/coordination_demo.py` starts the signed task service over the real transport, with real DID identities, and drives it as the three producers would: a human asks a question, a collection worker fetches missing evidence, an analysis worker answers.
+
+```bash
+python tools/coordination_demo.py            # self-contained, temporary directory
+python tools/coordination_demo.py --json     # machine-readable transcript
+```
+
+Exit status is non-zero if any scenario fails, and `tests/test_coordination_demo.py` runs the whole thing in CI, so this page cannot drift from the behaviour.
+
+## The transcript
+
+```
+[1] OK   zero workers: task a0c57613 submitted by the human and left queued with no answer
+         pending is a state the dashboard can show; it is not an answer
+[2] OK   unauthorized submit: a DID with no grant received no authenticated reply
+[3] OK   simultaneous claim: 1 of 2 workers claimed the queued task; the other received nothing
+[4] OK   nested delegation, one worker: parent deferred, child fcadf581 claimed and finished, parent resumed → completed
+         the idle worker had nothing to claim while the holder ran its own child
+[5] OK   crash and restart: expired lease reclaimed by another worker, stale finish refused: True
+[6] OK   cache: hit=ref:cached-answer · different revision=None · after 24h=None
+         the cache key includes project, dataset, revision and model, and the TTL is 24h
+[7] OK   secret redaction: payloads carrying credential-shaped fields are refused by the task contract
+[8] OK   audit trail: 13 events for the human's scope: queued → claimed → deferred → completed
+
+all scenarios passed
+```
+
+## What each step establishes
+
+**1. Zero workers.** The task is accepted and stays `queued`. Nothing invents an answer: "pending" is a state the dashboard can display, and the cheapest sufficient route is a deployment decision, not an automatic downgrade.
+
+**2. Authorization is by DID.** A stranger with no grant gets no authenticated reply at all — the refusal is the absence of a verified signed response, not an error message that leaks whether the task exists.
+
+**3. Atomic claim.** Two workers call `claim` concurrently through `asyncio.gather`; exactly one receives the task. The claim is a transaction (`BEGIN IMMEDIATE` in `task_queue.py`), not a broadcast-and-race.
+
+**4. Nested delegation on a single worker.** The holder submits a `fetch_data` child with `parent=<task>`, `defer`s the parent, claims and finishes the child, and the parent becomes claimable again and completes. This is the scenario that would deadlock a naive pool of one.
+
+**5. Crash and restart.** A worker claims with a 30-second lease and never finishes. After the lease expires another worker reclaims the same task, and the dead worker's late `finish` is refused — the lease fences stale completions.
+
+**6. Cache.** A `rag` answer is cached under project, dataset, normalized query, revision and model. It hits, misses on a different revision, and misses after 24 hours. Private results cannot cross an authorization boundary because the actor is part of the key.
+
+**7. Secret redaction.** Credential-shaped payload fields are refused by the task contract itself (`test_a_secret_shaped_payload_is_refused`), before any transport or queue sees them.
+
+**8. Audit trail.** The event stream for the human's scope shows `queued → claimed → deferred → completed`. The audit trail is data, so a dashboard can render it without trusting a worker's self-report.
+
+## What is deliberately not claimed
+
+- **Zenoh is not exercised here.** The demo uses `InMemoryTransport`; the Zenoh transport has its own tests (`test_pcm_coordination_zenoh.py`) and is not deployed.
+- **No model is called.** `ROUTES` maps kinds to tier and model, and the routing contract is tested, but the demo resolves payload references to opaque `ref:` strings. Live model calls belong to the producer integrations.
+- **No pipeline client runs live.** The Data-Collection, Data-Analysis and Data-Visualization clients exist (`#104`), but nothing here pretends their endpoints are reachable from this repository.
+- **The clock is simulated.** Lease expiry and cache TTL are driven by an injected clock so the run is reproducible; envelope freshness still uses real time.
+
+A demonstration that claims more than it ran is worse than none. These four limits are the reason the issue stays open rather than closing on the strength of this page.
+
+## Reproducing
+
+The demo needs the project's runtime dependencies (`pip install -e .`), because it signs real envelopes with `cryptography` and identifies nodes with `base58`. It writes a throwaway SQLite database in a temporary directory and deletes it on exit; `--workdir` keeps it if you want to inspect the rows.

@@ -1,7 +1,8 @@
 # LaclauGPT coordination experiment (#100)
 
-**Status:** runnable coordination prototype; live database, model and pipeline
-integrations are not deployed. Tomi Toivio is the only human researcher in this
+**Status:** runnable coordination prototype with a scripted end-to-end
+demonstration ([COORDINATION_DEMO.md](COORDINATION_DEMO.md)); live database, model
+and pipeline integrations are not deployed. Tomi Toivio is the only human researcher in this
 experiment. Additional researchers will have their own signed identities and
 explicit project/dataset grants. No shared human login.
 
@@ -79,11 +80,18 @@ A deployment must update the revision when the index or access changes.
 ## Local verification
 
     PYTHONPATH=src pytest -q tests/test_laclaugpt_tasks.py
+    python tools/coordination_demo.py
 
 Tests exercise the signed transport, authorization, contention, lease recovery,
-single-worker delegation and cache isolation. Remaining work: wire real
-pipeline clients, private deployment configuration, database and LlamaIndex
-tools, actual model-backed Hermes skills, automatic model fallback, encrypted live transport and three-node tests.
+single-worker delegation and cache isolation. The demo runs those scenarios as
+one readable transcript and exits non-zero if any of them stops being true; its
+output is recorded in [COORDINATION_DEMO.md](COORDINATION_DEMO.md), which also
+states what it does not exercise (Zenoh, live models, pipeline endpoints,
+real-time clocks).
+
+Remaining work: private deployment configuration, database and LlamaIndex
+tools, actual model-backed Hermes skills, long-running worker lifecycle,
+encrypted live transport and three-node tests.
 
 ## Producer API and worker lifecycle
 
