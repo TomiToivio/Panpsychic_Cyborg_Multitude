@@ -93,3 +93,61 @@ def test_signed_transport_and_single_worker_children(tmp_path):
         assert (await human.call("status", task_id=parent))["result"] == "ref:answer"
         await transport.stop()
     asyncio.run(scenario())
+
+
+def test_pipeline_clients_and_automatic_cache(tmp_path):
+    from multitude.integrations.hermes.pipeline_client import PipelineClient
+    from multitude.integrations.hermes.task_worker import Skill, work_once
+
+    async def scenario():
+        ids = {name: ensure_node_identity(str(tmp_path / name))
+               for name in ("server", "dashboard", "analysis", "collection", "tomi", "worker")}
+        producers = tuple(ids[name]["did"] for name in ("dashboard", "analysis", "collection", "tomi"))
+        worker = ids["worker"]["did"]
+        policy = Policy().allow("task.submit", "AI26/posts", authors=producers)
+        policy.allow("task.read", "AI26/posts", authors=producers)
+        policy.allow("task.worker", "coordination", authors=(worker,))
+        policy.allow("task.claim", "AI26/posts", authors=(worker,))
+        policy.allow("task.execute.*", "AI26/posts", authors=(worker,))
+        queue = TaskQueue(tmp_path / "queue.db", policy)
+        transport = InMemoryTransport()
+        await transport.start()
+        await TaskServer(queue, ids["server"]).serve(transport)
+        def client(name):
+            return TaskClient(transport, ids[name], ids["server"]["did"])
+        dashboard = PipelineClient(client("dashboard"), "visualization")
+        analysis = PipelineClient(client("analysis"), "analysis")
+        collection = PipelineClient(client("collection"), "collection")
+        tomi = PipelineClient(client("tomi"), "human")
+        scope = dict(project="AI26", dataset="posts")
+        args = dict(**scope, kind="rag", payload_ref="ref:question", query="AI  politics", revision="v1")
+        first = await dashboard.submit(**args, request_key="first")
+        assert (await dashboard.status(first))["state"] == "queued"
+        executed = []
+        async def handler(task, model):
+            executed.append((task["kind"], model))
+            await asyncio.sleep(.025)
+            return "ref:" + task["kind"]
+        skills = {kind: Skill("1", handler) for kind in ("rag", "daily_summary", "ethnography", "chat")}
+        await work_once(client("worker"), **scope, skills=skills, heartbeat_interval=.01)
+        cached = await dashboard.submit(**(args | {"query": "AI politics"}), request_key="second")
+        assert (await dashboard.status(cached))["result"] == "ref:rag"
+        assert len(executed) == 1
+        changed = await dashboard.submit(**(args | {"revision": "v2"}), request_key="third")
+        isolated = await tomi.submit(**args, request_key="fourth")
+        assert (await dashboard.status(changed))["state"] == "queued"
+        assert (await tomi.status(isolated))["state"] == "queued"
+        with pytest.raises(RuntimeError):
+            await dashboard.submit(**(args | {"project": "FI27"}), request_key="denied")
+        summary = await analysis.submit(**scope, kind="daily_summary", payload_ref="ref:day", request_key="day")
+        assert await analysis.submit(**scope, kind="daily_summary", payload_ref="ref:day", request_key="day") == summary
+        ethnography = await collection.submit(**scope, kind="ethnography", payload_ref="ref:day", request_key="day")
+        chat = await tomi.submit(**scope, kind="chat", payload_ref="ref:question", request_key="chat")
+        for _ in range(5):
+            await work_once(client("worker"), **scope, skills=skills)
+        assert (await analysis.status(summary))["result"] == "ref:daily_summary"
+        assert (await collection.status(ethnography))["result"] == "ref:ethnography"
+        assert (await tomi.status(chat))["result"] == "ref:chat"
+        assert ("chat", ROUTES["chat"][1]) in executed
+        await transport.stop()
+    asyncio.run(scenario())
