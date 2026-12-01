@@ -59,7 +59,9 @@ results. Claims fence stale completions, not external side effects.
 Task kinds and model defaults live in task_queue.ROUTES. The task_worker
 Skill class accepts a versioned handler that resolves an opaque payload via
 scoped services and returns an opaque result reference. The same skill
-implementation/version must be deployed to every worker.
+implementation/version must be deployed to every worker. Task-bound skills use
+[COORDINATION_SKILLS.md](COORDINATION_SKILLS.md): only declared tools are
+callable, and each tool receives exactly the task's project/dataset.
 
 | Kind | Skill contract |
 | --- | --- |
@@ -89,9 +91,9 @@ output is recorded in [COORDINATION_DEMO.md](COORDINATION_DEMO.md), which also
 states what it does not exercise (Zenoh, live models, pipeline endpoints,
 real-time clocks).
 
-Remaining work: private deployment configuration, database and LlamaIndex
-tools, actual model-backed Hermes skills, long-running worker lifecycle,
-encrypted live transport and three-node tests.
+Remaining work: private deployment configuration, live database and LlamaIndex
+services behind the task-bound tool surface, actual model-backed Hermes skills,
+long-running worker lifecycle, encrypted live transport and three-node tests.
 
 ## Producer API and worker lifecycle
 

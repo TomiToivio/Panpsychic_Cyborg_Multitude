@@ -17,7 +17,7 @@ adds, and what is honestly still missing. It is the inspection half of #100's fi
 | **Task contract** | `src/multitude/integrations/hermes/tasks.py` | **this increment** |
 | Durable queue, claims, leases, presence | `task_queue.py` | prototype |
 | Cost-aware routing, 24-hour cache | `task_queue.py` | fixed routes and automatic opt-in read-only cache; model fallback pending |
-| Scoped database tools and per-task skills | — | **partially**: retrieval/skill modules exist, no task-bound surface yet |
+| Scoped database tools and per-task skills | `task_skills.py` | **partial**: versioned registry and task-bound tools; live database/LlamaIndex adapters still deployment work |
 | Pipeline clients (DV / DA / DC) | `pipeline_client.py` | reusable signed client; live wiring pending |
 
 ## The task contract
