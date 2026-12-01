@@ -17,6 +17,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from multitude.integrations.hermes.tasks import (  # noqa: E402
+    MAX_ATTEMPTS,
+    PRODUCER_SKILLS,
+    SKILL_ALIASES,
+    SKILL_ROUTES,
     SKILLS,
     new_task_request,
     new_task_result,
@@ -71,7 +75,7 @@ def test_an_unknown_skill_is_refused_and_the_known_ones_are_named() -> None:
     with pytest.raises(TaskContractError, match="unknown skill"):
         request(skill="delete_all_records")
 
-    assert "graph_retrieval" in SKILLS
+    assert "rag" in SKILLS  # the operational vocabulary the queue and producers use
 
 
 def test_a_task_must_name_its_project() -> None:
@@ -233,3 +237,55 @@ def test_an_envelope_cannot_claim_a_sender_it_was_not_signed_by(tmp_path: Path) 
 
     with pytest.raises(TaskContractError, match="does not match envelope sender"):
         request_envelope(task, from_did=did, to_did="did:pcm:worker")
+
+# --------------------------------------------------------------------------- one vocabulary, not three
+
+def test_the_route_table_is_the_vocabulary() -> None:
+    """The queue and the producers read their skills from here; a skill cannot exist in one place only."""
+    from multitude.integrations.hermes.task_queue import ROUTES
+
+    assert SKILLS == tuple(SKILL_ROUTES)
+    assert ROUTES is SKILL_ROUTES
+
+
+def test_every_producer_is_restricted_to_declared_skills() -> None:
+    for producer, skills in PRODUCER_SKILLS.items():
+        unknown = skills - set(SKILL_ROUTES)
+        assert not unknown, f"{producer} declares skills with no route: {sorted(unknown)}"
+
+
+@pytest.mark.parametrize(("alias", "canonical"), sorted(SKILL_ALIASES.items()))
+def test_a_descriptive_alias_resolves_to_its_operational_skill(alias: str, canonical: str) -> None:
+    """The first version of this contract used these names; a caller written against it still works."""
+    request = new_task_request(skill=alias, project_id="ai26", requested_by="did:pcm:producer",
+                               payload={}, task_id="task_1")
+
+    assert request.skill == canonical
+
+
+def test_a_retry_budget_exhausted_task_is_a_dead_letter_not_a_failure(tmp_path) -> None:
+    """A transient failure and an exhausted one must be distinguishable to an operator."""
+    from multitude.integrations.hermes.task_queue import TaskQueue
+    from multitude.pcm.policy import Policy
+
+    clock = [1000]
+    policy = Policy().allow("task.submit", "AI26/posts", authors=("tomi",))
+    policy.allow("task.worker", "coordination", authors=("w1",))
+    policy.allow("task.claim", "AI26/posts", authors=("w1",))
+    policy.allow("task.execute.*", "AI26/posts", authors=("w1",))
+    policy.allow("task.read", "AI26/posts", authors=("tomi",))
+    queue = TaskQueue(tmp_path / "queue.db", policy, clock=lambda: clock[0])
+    queue.heartbeat("w1")
+    task = queue.submit("tomi", project="AI26", dataset="posts", kind="chat",
+                        payload_ref="ref:one", request_key="one")
+
+    states = []
+    for _ in range(MAX_ATTEMPTS):
+        claim = queue.claim("w1", project="AI26", dataset="posts", kinds=["chat"], lease_seconds=10)
+        assert claim is not None
+        states.append(queue.finish("w1", task_id=task, lease=claim["lease"], retry=True))
+        clock[0] += 11
+
+    assert states[-1] == "dead_letter"
+    assert queue.status("tomi", task_id=task)["state"] == "dead_letter"
+    assert queue.claim("w1", project="AI26", dataset="posts", kinds=["chat"]) is None

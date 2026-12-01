@@ -35,14 +35,50 @@ from multitude.pcm.envelope import Envelope
 
 #: The task types a producer may request. This is a closed vocabulary: adding one is a deliberate change
 #: to the platform, reviewed like any other contract.
-SKILLS = (
-    "graph_retrieval",       # project-scoped graph/vector retrieval with evidence references
-    "discourse_summary",     # daily or ad-hoc discourse summary over analysed records
-    "ethnography_collect",   # scheduled digital ethnography / collection run
-    "fetch_missing_data",    # fetch specific missing evidence on request
-    "deep_research",         # multi-step research with cited sources
-    "maintenance",           # technical maintenance; requires explicit human approval downstream
-)
+#: Every task type, with the cheapest execution route that can serve it: (tier, model).
+#:
+#: This table is the single vocabulary of the platform. The queue's `ROUTES` and the producers'
+#: `PRODUCER_KINDS` are read from it, so a skill cannot exist in one place and be unknown in another —
+#: which is exactly what happened while the contract and the queue were written a day apart.
+#:
+#: Tiers, per #100: 1 = plain Python, 2 = small local model for retrieval, 3 = average analysis,
+#: 4 = the strongest configured model.
+SKILL_ROUTES: dict[str, tuple[int, str]] = {
+    "lookup": (1, "python"),
+    "rag": (2, "gemma4:e4b"),
+    "analysis": (3, "gemma4:31b-cloud"),
+    "chat": (4, "deepseek-v4.1-flash:cloud"),
+    "daily_summary": (4, "deepseek-v4.1-flash:cloud"),
+    "ethnography": (4, "deepseek-v4.1-flash:cloud"),
+    "fetch_data": (4, "deepseek-v4.1-flash:cloud"),
+    "maintenance": (4, "deepseek-v4.1-flash:cloud"),
+    "research": (4, "deepseek-v4.1-flash:cloud"),
+}
+
+#: Descriptive names used in the first version of this contract, kept so a caller written against it still
+#: works. They resolve to the operational skill before anything is submitted.
+SKILL_ALIASES: dict[str, str] = {
+    "graph_retrieval": "rag",
+    "discourse_summary": "daily_summary",
+    "ethnography_collect": "ethnography",
+    "fetch_missing_data": "fetch_data",
+    "deep_research": "research",
+}
+
+#: Which producer may submit which skill. A capability is not an authority (#100): this is the map the
+#: pipeline clients declare, and the server's DID policy still decides every request.
+PRODUCER_SKILLS: dict[str, frozenset[str]] = {
+    "visualization": frozenset({"chat", "rag", "lookup", "analysis", "fetch_data"}),
+    "analysis": frozenset({"analysis", "daily_summary", "rag", "lookup"}),
+    "collection": frozenset({"ethnography", "fetch_data"}),
+    "human": frozenset({"chat", "research", "maintenance", "rag", "lookup"}),
+}
+
+#: Attempts a task gets before it becomes a dead letter. One number, used by the queue and the contract.
+MAX_ATTEMPTS = 3
+
+#: The canonical vocabulary: the route table's keys, in order.
+SKILLS = tuple(SKILL_ROUTES)
 
 #: Payload keys that must never travel in a task. Checked at construction, not at delivery.
 SECRET_KEYS = ("token", "password", "passwd", "secret", "api_key", "apikey", "credential", "private_key")
@@ -133,8 +169,12 @@ class TaskRequest(BaseModel):
         with the reason, not a pydantic `ValidationError` wrapping it: this module's errors are part of its
         contract and callers branch on them.
         """
-        if self.skill not in SKILLS:
+        canonical = SKILL_ALIASES.get(self.skill, self.skill)
+        if canonical not in SKILL_ROUTES:
             raise TaskContractError(f"unknown skill {self.skill!r}; allowed: {', '.join(SKILLS)}")
+        if canonical != self.skill:
+            # A frozen dataclass cannot be edited in place; the alias is resolved by the factory below.
+            object.__setattr__(self, "skill", canonical)
         offending = _contains_secret(self.payload)
         if offending:
             raise TaskContractError(
