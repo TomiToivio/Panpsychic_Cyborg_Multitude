@@ -37,6 +37,7 @@ all = [
 [project.scripts]
 multitude = "multitude.cli:main"
 pcm-coordination = "multitude.integrations.hermes.coordination_cli:main"
+pcm-task = "multitude.integrations.hermes.task_cli:main"
 pcm-coordination-router = "multitude.integrations.hermes.coordination_router:main"
 
 [tool.setuptools]
