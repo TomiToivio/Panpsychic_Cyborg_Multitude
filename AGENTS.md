@@ -22,9 +22,7 @@ Before major architectural changes, read README.md, docs/USER_GUIDE.md, docs/NET
 PCM is the official distributed agent–human coordination and cyborg collective-intelligence framework of LaclauGPT. Follow [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100) for implementation requirements.
 
 Architecture, the task contract and the honest status of every layer — including what is *not* built yet —
-are in [`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md`](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md). The contract exists;
-the durable queue, claims, presence, routing and the pipeline clients do not. Do not describe the platform
-as operational.
+are in [`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md`](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md). The contract and signed queue prototype exist, including reusable producer clients and automatic read-only caching. Live pipeline wiring and private deployment remain outstanding. Do not describe the platform as deployed.
 
 - Extend the existing Hermes adapter and canonical PCM messaging/service boundary; do not create an unrelated orchestration stack. Support zero to three online workers, durable task claiming, peer notifications and safe fallback or deferral.
 - Accept authorized tasks from Data-Collection, Data-Analysis, Data-Visualization, Tomi and peer agents. Use shared versioned skills and project-scoped tools; preserve provenance and permission boundaries.

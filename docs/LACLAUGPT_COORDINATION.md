@@ -83,5 +83,37 @@ A deployment must update the revision when the index or access changes.
 Tests exercise the signed transport, authorization, contention, lease recovery,
 single-worker delegation and cache isolation. Remaining work: wire real
 pipeline clients, private deployment configuration, database and LlamaIndex
-tools, actual model-backed Hermes skills, automatic cache/fallback routing,
-long-running worker lifecycle, encrypted live transport and three-node tests.
+tools, actual model-backed Hermes skills, automatic model fallback, encrypted live transport and three-node tests.
+
+## Producer API and worker lifecycle
+
+Import `PipelineClient` from `multitude.integrations.hermes.pipeline_client`
+and wrap the signed TaskClient with producer name `visualization`, `analysis`,
+`collection` or `human`. These names are convenience validation, not authority.
+For example (inside an async function, with a configured signed client):
+
+```python
+producer = PipelineClient(client, "analysis")
+task_id = await producer.submit(
+    project="AI26", dataset="posts", kind="daily_summary",
+    payload_ref="ref:daily-input", request_key="summary:2026-12-01",
+)
+status = await producer.status(task_id)
+```
+
+Submission and polling time out independently; retry the same request key after
+an uncertain response. For read-only lookup/RAG, provide a normalized query and
+an opaque revision covering data/index, permissions, model and skill version.
+Only the query hash travels. The authority records a cache hit as a completed
+task; otherwise the authorized worker populates the cache on completion.
+Results are isolated by requesting DID and project/dataset. Never opt a
+side-effecting task into this cache. Rotate the revision on changes; an old
+idempotency key is not a new job.
+
+`task_worker.run_worker` loops over explicitly configured scopes, renewing the
+worker heartbeat and task lease during async skill execution. A lost lease
+cancels the local handler; remote side effects still require idempotency.
+Handlers must cooperate with cancellation and must not block the event loop.
+
+The local integration test uses synthetic handlers and separate identities for
+each producer, including Tomi, with no production data or cloud model calls.
