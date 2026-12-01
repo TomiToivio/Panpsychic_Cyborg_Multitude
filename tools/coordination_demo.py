@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from multitude.integrations.hermes.laclau_tools import ScopedTools, ToolDenied  # noqa: E402
 from multitude.integrations.hermes.task_protocol import TaskClient, TaskServer  # noqa: E402
 from multitude.integrations.hermes.task_queue import ROUTES, TaskQueue  # noqa: E402
 from multitude.pcm.bootstrap import ensure_node_identity  # noqa: E402
@@ -215,11 +216,62 @@ async def run(workdir: Path, transcript: Transcript) -> None:
         "(tests/test_issue_100_task_contract.py::test_a_secret_shaped_payload_is_refused)",
     )
 
-    # --- 8. the event stream is the audit trail -----------------------------------------
+    # --- 8. the tool surface: authorized, scoped and audited ------------------------------
+    class DemoEvidence:
+        """A stand-in for the evidence store: two rows of ninety-seven matching records."""
+
+        def query(self, **kwargs):
+            return {
+                "rows": [{"id": "e1", "revision": "r1"}, {"id": "e2", "revision": "r1"}],
+                "total": 97,
+                "revision": "rev-1",
+            }
+
+    # Capability is not authority: the grant names the analysis worker's DID and this one scope.
+    policy.allow("evidence.query", "AI26/posts", authors=(analyst["did"],))
+    analyst_tools = ScopedTools(
+        policy=policy,
+        actor=analyst["did"],
+        project="AI26",
+        dataset="posts",
+        evidence=DemoEvidence(),
+        clock=now,
+    )
+    found = analyst_tools.evidence_query(query="tekoäly regulation", limit=2)
+    refused = False
+    stranger_tools = ScopedTools(
+        policy=policy,
+        actor=stranger["did"],
+        project="AI26",
+        dataset="posts",
+        evidence=DemoEvidence(),
+        clock=now,
+    )
+    try:
+        stranger_tools.evidence_query(query="tekoäly regulation", limit=2)
+    except ToolDenied:
+        refused = True
+    audit = analyst_tools.audit_records() + stranger_tools.audit_records()
+    leaked = any("tekoäly" in str(record) for record in audit)
+    transcript.step(
+        8,
+        "scoped tools",
+        f"authorized query returned {found.provenance['returned']} of "
+        f"{found.provenance['total_matching']} (revision {found.provenance['revision']}, "
+        f"{found.provenance['content_trust']}); stranger refused: {refused}; "
+        f"{len(audit)} audit records, query text leaked: {leaked}",
+        found.provenance["returned"] == 2
+        and found.provenance["truncated"] is True
+        and refused
+        and not leaked,
+    )
+    transcript.note("the tools carry no project/dataset parameter: the scope is bound at construction")
+
+    # --- 9. the event stream is the audit trail -----------------------------------------
     events = await human.call("events", **SCOPE)
     states = [event["state"] for event in events]
     transcript.step(
-        8,
+        9,
         "audit trail",
         f"{len(events)} events for the human's scope: {' → '.join(dict.fromkeys(states))}",
         "completed" in states and "claimed" in states,

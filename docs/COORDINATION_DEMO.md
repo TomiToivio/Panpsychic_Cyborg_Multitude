@@ -12,17 +12,19 @@ Exit status is non-zero if any scenario fails, and `tests/test_coordination_demo
 ## The transcript
 
 ```
-[1] OK   zero workers: task a0c57613 submitted by the human and left queued with no answer
+[1] OK   zero workers: task 1d81979e submitted by the human and left queued with no answer
          pending is a state the dashboard can show; it is not an answer
 [2] OK   unauthorized submit: a DID with no grant received no authenticated reply
 [3] OK   simultaneous claim: 1 of 2 workers claimed the queued task; the other received nothing
-[4] OK   nested delegation, one worker: parent deferred, child fcadf581 claimed and finished, parent resumed → completed
+[4] OK   nested delegation, one worker: parent deferred, child d18eccf8 claimed and finished, parent resumed → completed
          the idle worker had nothing to claim while the holder ran its own child
 [5] OK   crash and restart: expired lease reclaimed by another worker, stale finish refused: True
 [6] OK   cache: hit=ref:cached-answer · different revision=None · after 24h=None
          the cache key includes project, dataset, revision and model, and the TTL is 24h
-[7] OK   secret redaction: payloads carrying credential-shaped fields are refused by the task contract
-[8] OK   audit trail: 13 events for the human's scope: queued → claimed → deferred → completed
+[7] OK   secret redaction: payloads carrying credential-shaped fields are refused by the task contract (tests/test_issue_100_task_contract.py::test_a_secret_shaped_payload_is_refused)
+[8] OK   scoped tools: authorized query returned 2 of 97 (revision rev-1, untrusted_source_material); stranger refused: True; 2 audit records, query text leaked: False
+         the tools carry no project/dataset parameter: the scope is bound at construction
+[9] OK   audit trail: 13 events for the human's scope: queued → claimed → deferred → completed
 
 all scenarios passed
 ```
@@ -43,11 +45,14 @@ all scenarios passed
 
 **7. Secret redaction.** Credential-shaped payload fields are refused by the task contract itself (`test_a_secret_shaped_payload_is_refused`), before any transport or queue sees them.
 
-**8. Audit trail.** The event stream for the human's scope shows `queued → claimed → deferred → completed`. The audit trail is data, so a dashboard can render it without trusting a worker's self-report.
+**8. Scoped tools.** The analysis worker's DID holds `evidence.query` on `AI26/posts` and gets two of ninety-seven matching records, marked `truncated` and `untrusted_source_material`. A stranger with the same tool object is refused, and both calls are audited by parameter *hash* — the query text never enters the audit trail. The scope is bound when the tools are constructed, so there is no argument through which to widen it.
+
+**9. Audit trail.** The event stream for the human's scope shows `queued → claimed → deferred → completed`. The audit trail is data, so a dashboard can render it without trusting a worker's self-report.
 
 ## What is deliberately not claimed
 
 - **Zenoh is not exercised here.** The demo uses `InMemoryTransport`; the Zenoh transport has its own tests (`test_pcm_coordination_zenoh.py`) and is not deployed.
+- **No real evidence store is queried.** Step 8 uses a stand-in service returning fixed counts; the tool surface itself is real, the data is synthetic.
 - **No model is called.** `ROUTES` maps kinds to tier and model, and the routing contract is tested, but the demo resolves payload references to opaque `ref:` strings. Live model calls belong to the producer integrations.
 - **No pipeline client runs live.** The Data-Collection, Data-Analysis and Data-Visualization clients exist (`#104`), but nothing here pretends their endpoints are reachable from this repository.
 - **The clock is simulated.** Lease expiry and cache TTL are driven by an injected clock so the run is reproducible; envelope freshness still uses real time.
