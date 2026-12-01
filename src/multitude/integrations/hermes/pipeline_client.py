@@ -4,12 +4,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 
-PRODUCER_KINDS = {
-    "visualization": {"chat", "rag", "lookup", "analysis", "fetch_data"},
-    "analysis": {"analysis", "daily_summary", "rag", "lookup"},
-    "collection": {"ethnography", "fetch_data"},
-    "human": {"chat", "research", "maintenance", "rag", "lookup"},
-}
+#: Which producer may submit which skill — declared once, in the contract module (#100). Two copies of this
+#: map would drift, and the drift would look like a permissions bug rather than a vocabulary bug.
+from .tasks import PRODUCER_SKILLS as PRODUCER_KINDS  # noqa: E402
 
 
 class PipelineClient:

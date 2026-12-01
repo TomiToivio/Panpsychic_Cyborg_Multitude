@@ -102,3 +102,23 @@ machine" claim hides.
 5. Pipeline clients and the end-to-end demonstration.
 
 Nothing in this document implies the system already exists.
+
+## One vocabulary, three readers
+
+The contract is the only place a skill is declared. `SKILL_ROUTES` holds the tier and model per skill;
+the queue imports it as `ROUTES`, the pipeline clients import `PRODUCER_SKILLS`, and
+`tests/test_issue_100_task_contract.py` fails if either side grows a skill the other does not have.
+
+This mattered in practice: the contract and the queue were written a day apart and used different names
+for the same work (`graph_retrieval` versus `rag`, `discourse_summary` versus `daily_summary`). A producer
+following the contract would have been rejected by the queue with "known kind … required". The old names
+are now aliases that resolve to the operational skill, so nothing written against the first contract
+breaks, and nothing new can be added to only one side.
+
+## Failure states that must stay distinct
+
+`failed` means the worker reported a failure and will not retry. `dead_letter` means the retry budget is
+spent — either the lease expired three times or the worker asked to retry after the last attempt. They are
+different operational facts: the first needs a human to look at the cause, the second needs a human to
+decide whether the task should exist at all. `MAX_ATTEMPTS` is one number, used by the queue and exposed
+to callers.

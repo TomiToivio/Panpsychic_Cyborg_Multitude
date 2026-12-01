@@ -15,14 +15,9 @@ from pathlib import Path
 
 from multitude.pcm.policy import Policy
 
-ROUTES = {
-    "lookup": (1, "python"),
-    "rag": (2, "gemma4:e4b"),
-    "analysis": (3, "gemma4:31b-cloud"),
-    **{kind: (4, "deepseek-v4.1-flash:cloud") for kind in (
-        "chat", "daily_summary", "ethnography", "fetch_data", "maintenance", "research"
-    )},
-}
+#: The queue does not own the vocabulary (#100): skills, routes and the retry budget come from the
+#: contract module, so a task type cannot exist on one side and be unknown on the other.
+from .tasks import MAX_ATTEMPTS, SKILL_ROUTES as ROUTES  # noqa: E402
 
 
 class TaskQueue:
@@ -159,7 +154,7 @@ class TaskQueue:
                 WHERE project=? AND dataset=? AND state='claimed' AND expiry<=?""",
                 (project, dataset, now)).fetchall()
             for row in expired:
-                state = "failed" if row["attempts"] >= 3 else "queued"
+                state = "dead_letter" if row["attempts"] >= MAX_ATTEMPTS else "queued"
                 db.execute("UPDATE tasks SET state=?,worker=NULL,lease=NULL,expiry=NULL WHERE id=?",
                            (state, row["id"]))
                 self.event(db, row["id"], row["worker"], state)
@@ -222,7 +217,16 @@ class TaskQueue:
             self.authorize(actor, "execute." + row["kind"], row["project"], row["dataset"])
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
-            state = "completed" if result_ref else "queued" if retry and row["attempts"] < 3 else "failed"
+            if result_ref:
+                state = "completed"
+            elif retry and row["attempts"] < MAX_ATTEMPTS:
+                state = "queued"
+            elif retry:
+                # The worker asked to retry, but the budget is spent: this is a dead letter, not a
+                # transient failure, and an operator must be able to tell the two apart.
+                state = "dead_letter"
+            else:
+                state = "failed"
             db.execute("UPDATE tasks SET state=?,result=?,lease=NULL,expiry=NULL WHERE id=?",
                        (state, result_ref, task_id))
             self.event(db, task_id, actor, state)
