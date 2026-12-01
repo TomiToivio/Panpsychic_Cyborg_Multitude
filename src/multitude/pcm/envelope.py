@@ -72,6 +72,15 @@ ENVELOPE_TYPES = (
     "memory_share",
     "heartbeat",
     "capability_grant",
+    # Task coordination between LaclauGPT producers and Hermes workers (#100). The queue itself is not
+    # part of the protocol; these types only let a task request, claim, result or failure travel as a
+    # signed envelope like every other PCM message.
+    "task_request",
+    "task_claim",
+    "task_progress",
+    "task_result",
+    "task_failure",
+    "task_cancel",
 )
 
 ACTOR_KINDS = ("human", "ai", "cyborg", "device", "collective", "organization")
