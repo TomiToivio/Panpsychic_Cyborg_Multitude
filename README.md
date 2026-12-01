@@ -404,3 +404,5 @@ This repository contains the rhizome kernel, node fabric and reusable agent–hu
 ## License
 
 CC0 1.0 Universal — the common is common.
+
+See [LaclauGPT coordination experiment](docs/LACLAUGPT_COORDINATION.md) for the runnable task-service prototype, security boundaries and remaining integration work. The initial human researcher is Tomi Toivio; future researchers require distinct identities and explicit permissions.
