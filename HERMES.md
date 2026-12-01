@@ -31,3 +31,6 @@ Transport participation depends on the existing PCM transport adapters and their
 ## Official LaclauGPT integration (planned)
 
 PCM is LaclauGPT's official distributed agent–human coordination framework. The implementation requirements are in [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100): shared task queue and peer messaging for zero to three online Hermes workers; clients in Data-Collection, Data-Analysis and Data-Visualization; reusable skills for RAG, daily discourse summaries, digital ethnography, missing-data requests, maintenance and research; and scoped access to distributed LaclauGPT databases. Use the cheapest sufficient route (Python, local RAG/Gemma4:e4b, Gemma4:31b-cloud, or Hermes/DeepSeek V4.1 Flash Cloud). Keep the existing PCM permission boundary and use secure private deployment configuration via LaclauGPT-Private. The full coordination system is not yet implemented.
+
+
+See [LaclauGPT coordination experiment](docs/LACLAUGPT_COORDINATION.md) for the runnable task-service prototype, security boundaries and remaining integration work. The initial human researcher is Tomi Toivio; future researchers require distinct identities and explicit permissions.
