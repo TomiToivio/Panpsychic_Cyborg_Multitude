@@ -1,6 +1,6 @@
 # PCM as the LaclauGPT agent platform (#100)
 
-Status: **contract first, queue not yet built.** This page documents what exists, what the task contract
+Status: **signed coordination prototype; live deployment pending.** This page documents what exists, what the task contract
 adds, and what is honestly still missing. It is the inspection half of #100's first acceptance item.
 
 ## What exists today
@@ -15,10 +15,10 @@ adds, and what is honestly still missing. It is the inspection half of #100's fi
 | Hermes tools | `src/multitude/integrations/hermes/tools.py` — narrow read/draft functions | working |
 | Permissions | `src/multitude/integrations/hermes/permissions.py` — capability separated from authority | working |
 | **Task contract** | `src/multitude/integrations/hermes/tasks.py` | **this increment** |
-| Durable queue, claims, leases, presence | — | **not implemented** |
-| Cost-aware routing, 24-hour cache | — | **not implemented** |
+| Durable queue, claims, leases, presence | `task_queue.py` | prototype |
+| Cost-aware routing, 24-hour cache | `task_queue.py` | fixed routes and automatic opt-in read-only cache; model fallback pending |
 | Scoped database tools and per-task skills | — | **partially**: retrieval/skill modules exist, no task-bound surface yet |
-| Pipeline clients (DV / DA / DC) | — | **not implemented** |
+| Pipeline clients (DV / DA / DC) | `pipeline_client.py` | reusable signed client; live wiring pending |
 
 ## The task contract
 
