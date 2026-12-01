@@ -16,3 +16,13 @@ AI runtimes are participants in the Multitude, not owners of it.
 - Keep speculative consciousness research clearly separated from implemented operational facts.
 
 Before major architectural changes, read README.md, docs/USER_GUIDE.md, docs/NETWORKING_STACK.md, the relevant `src/multitude/pcm/` modules, `src/multitude/service.py`, and existing integration code/tests.
+
+## LaclauGPT coordination mandate
+
+PCM is the official distributed agent–human coordination and cyborg collective-intelligence framework of LaclauGPT. Follow [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100) for implementation requirements.
+
+- Extend the existing Hermes adapter and canonical PCM messaging/service boundary; do not create an unrelated orchestration stack. Support zero to three online workers, durable task claiming, peer notifications and safe fallback or deferral.
+- Accept authorized tasks from Data-Collection, Data-Analysis, Data-Visualization, Tomi and peer agents. Use shared versioned skills and project-scoped tools; preserve provenance and permission boundaries.
+- Prefer Python, then simple LlamaIndex/Gemma4:e4b RAG, then Gemma4:31b-cloud, then Hermes with DeepSeek V4.1 Flash Cloud for difficult work and direct Tomi chat. Cache repetitive read-only RAG for at least 24 hours with appropriate invalidation and isolation.
+- Public integration code, safe examples and reusable skills belong in PCM. Private deployment configuration belongs in LaclauGPT-Private; inject secrets securely, never commit plaintext credentials or keys. Never publish private research data or operational payloads.
+- Keep LaclauGPT empirical methodology separate from speculative PCM theory. Preserve human oversight, least privilege and existing participant rights. Keep implementation simple, readable and explainable; do not present planned functionality as deployed.
