@@ -52,6 +52,9 @@ class TaskQueue:
                 seq INTEGER PRIMARY KEY, task TEXT NOT NULL, actor TEXT NOT NULL,
                 state TEXT NOT NULL, ts REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS task_cache (
+                task TEXT PRIMARY KEY, key TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS cache (
                 key TEXT PRIMARY KEY, result TEXT NOT NULL, expiry REAL NOT NULL
             );
@@ -81,10 +84,18 @@ class TaskQueue:
                    (task, actor, state, self.clock()))
 
     def submit(self, actor, *, project, dataset, kind, payload_ref, request_key,
-               parent=None, priority=0):
+               parent=None, priority=0, cache_revision=None, query_fingerprint=None):
         self.authorize(actor, "submit", project, dataset)
         if kind not in ROUTES or not payload_ref or not request_key:
             raise ValueError("known kind, payload reference and request key required")
+        cache_key = None
+        if cache_revision is not None or query_fingerprint is not None:
+            if kind not in {"lookup", "rag"} or not cache_revision or not query_fingerprint:
+                raise ValueError("cache requires a read-only task, fingerprint and revision")
+            if len(query_fingerprint) != 64 or any(c not in "0123456789abcdef" for c in query_fingerprint):
+                raise ValueError("expected SHA-256 query fingerprint")
+            cache_key = self.cache_key(actor, project, dataset, query_fingerprint,
+                                       cache_revision, ROUTES[kind][1])
         with self.transaction() as db:
             prior = db.execute(
                 "SELECT * FROM tasks WHERE actor=? AND project=? AND dataset=? AND request_key=?",
@@ -92,6 +103,9 @@ class TaskQueue:
             if prior:
                 if (prior["kind"], prior["payload"], prior["parent"]) != (kind, payload_ref, parent):
                     raise ValueError("idempotency key reused for different task")
+                previous = db.execute("SELECT key FROM task_cache WHERE task=?", (prior["id"],)).fetchone()
+                if (previous[0] if previous else None) != cache_key:
+                    raise ValueError("idempotency key reused with different cache context")
                 return prior["id"]
             depth = 0
             if parent:
@@ -110,6 +124,14 @@ class TaskQueue:
                 (task, actor, project, dataset, kind, payload_ref, request_key,
                  parent, depth, priority, self.clock()))
             self.event(db, task, actor, "queued")
+            if cache_key:
+                db.execute("INSERT INTO task_cache VALUES(?,?)", (task, cache_key))
+                cached = db.execute("SELECT result FROM cache WHERE key=? AND expiry>?",
+                                    (cache_key, self.clock())).fetchone()
+                if cached:
+                    db.execute("UPDATE tasks SET state='completed',result=? WHERE id=?",
+                               (cached[0], task))
+                    self.event(db, task, actor, "cache_hit")
             return task
 
     def heartbeat(self, actor, *, ttl=60):
@@ -170,6 +192,7 @@ class TaskQueue:
             if not row:
                 raise PermissionError("unknown task")
             self.authorize(actor, "claim", row["project"], row["dataset"])
+            self.authorize(actor, "execute." + row["kind"], row["project"], row["dataset"])
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
             if not db.execute("SELECT 1 FROM tasks WHERE parent=? AND state NOT IN ('completed','failed')", (task_id,)).fetchone():
@@ -185,6 +208,7 @@ class TaskQueue:
             if not row:
                 raise PermissionError("unknown task")
             self.authorize(actor, "claim", row["project"], row["dataset"])
+            self.authorize(actor, "execute." + row["kind"], row["project"], row["dataset"])
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
             db.execute("UPDATE tasks SET expiry=? WHERE id=?", (self.clock() + lease_seconds, task_id))
@@ -195,12 +219,18 @@ class TaskQueue:
             if not row:
                 raise PermissionError("unknown task")
             self.authorize(actor, "claim", row["project"], row["dataset"])
+            self.authorize(actor, "execute." + row["kind"], row["project"], row["dataset"])
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
             state = "completed" if result_ref else "queued" if retry and row["attempts"] < 3 else "failed"
             db.execute("UPDATE tasks SET state=?,result=?,lease=NULL,expiry=NULL WHERE id=?",
                        (state, result_ref, task_id))
             self.event(db, task_id, actor, state)
+            if state == "completed":
+                cached = db.execute("SELECT key FROM task_cache WHERE task=?", (task_id,)).fetchone()
+                if cached:
+                    db.execute("INSERT OR REPLACE INTO cache VALUES(?,?,?)",
+                               (cached[0], result_ref, self.clock() + 86400))
             return state
 
     def status(self, actor, *, task_id):
