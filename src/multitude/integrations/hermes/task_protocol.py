@@ -55,7 +55,7 @@ class TaskServer:
                                   (request.id, self.queue.clock())).rowcount:
                     return None
             result = getattr(self.queue, operation)(request.from_did, **args)
-            return signed(self.identity, request.from_did, "task_reply",
+            return signed(self.identity, request.from_did, "task_result",
                           {"request": request.id, "result": result})
         except (ValueError, KeyError, TypeError, PermissionError, AttributeError):
             return None
@@ -79,7 +79,7 @@ class TaskClient:
             try:
                 reply = Envelope.model_validate(raw)
                 reply.verify()
-                if (reply.type == "task_reply" and reply.from_did == self.server_did
+                if (reply.type == "task_result" and reply.from_did == self.server_did
                     and reply.to_did == self.identity["did"]
                     and reply.content["request"] == request["id"]):
                     verified.append(reply.content["result"])
