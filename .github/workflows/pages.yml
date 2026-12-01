@@ -1,5 +1,22 @@
 name: Deploy PCM to GitHub Pages
 
+# Split into build and deploy jobs, with an explicit artifact-readiness check (#99).
+#
+# Why: between 2026-11-17 and 2026-12-01, five of thirty-three Pages runs failed with
+#   Error: No artifacts named "github-pages" were found for this workflow run.
+# The upload had succeeded; the deploy step, running in the same job, asked for the artifact before
+# GitHub had registered it. A fresh push then recovered, which is why the symptom looked like a stale
+# report rather than a race.
+#
+# What this workflow now does differently:
+#   * build and deploy are separate jobs, so deploy cannot start before upload finishes;
+#   * the deploy job polls for the artifact for a bounded time and, if it never appears, fails with
+#     the run URL and the recovery runbook instead of a bare "no artifacts" message;
+#   * a rerun deletes a previous artifact with the same name first, because upload-artifact@v4
+#     refuses to overwrite one;
+#   * after deploying, the published site is fetched and must serve this commit's SHA, so a stale
+#     deployment fails the run instead of passing quietly.
+
 on:
   push:
     branches: ["main"]
@@ -15,23 +32,100 @@ permissions:
 
 concurrency:
   group: pcm-pages
-  cancel-in-progress: true
+  # Not cancelling: an in-flight deploy that is killed can leave the published site on the previous
+  # revision, which is the outcome this issue exists to prevent. Queued runs wait instead.
+  cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Stamp the revision into the site
+        # The stamp is what makes "is the published site current?" answerable. It is generated here,
+        # never committed: docs/build-info.json exists only inside the artifact.
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, pathlib
+
+          pathlib.Path("docs/build-info.json").write_text(
+              json.dumps(
+                  {
+                      "commit": os.environ["GITHUB_SHA"],
+                      "run_id": os.environ["GITHUB_RUN_ID"],
+                      "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                      "built_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                  },
+                  indent=2,
+              )
+              + "\n"
+          )
+          PY
+
+      - name: Remove a stale artifact with the same name (rerun safety)
+        # upload-artifact@v4 refuses to create an artifact whose name already exists in the run, so a
+        # rerun would fail here rather than redeploy. Deleting first makes the rerun idempotent.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+          while read -r artifact_id; do
+            [ -n "${artifact_id}" ] || continue
+            echo "deleting stale artifact ${artifact_id}"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}"
+          done
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
   deploy:
+    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
+      - name: Wait until the site artifact is registered
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 12); do
+            ready=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length')
+            if [ "${ready}" -ge 1 ]; then
+              echo "github-pages artifact is registered after ${attempt} check(s)"
+              exit 0
+            fi
+            echo "check ${attempt}/12: github-pages artifact not registered yet; waiting 10s"
+            sleep 10
+          done
+          echo "::error::The github-pages artifact never appeared for run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Recovery: re-run this workflow, and see docs/runbooks/PAGES_DEPLOY_RECOVERY.md"
+          exit 1
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify the published site serves this revision
+        run: |
+          url="${{ steps.deployment.outputs.page_url }}build-info.json"
+          for attempt in $(seq 1 18); do
+            body=$(curl -fsS "${url}?attempt=${GITHUB_RUN_ID}-${attempt}" || true)
+            if printf '%s' "${body}" | grep -q "${GITHUB_SHA}"; then
+              echo "published site serves ${GITHUB_SHA}"
+              exit 0
+            fi
+            echo "check ${attempt}/18: published site does not serve ${GITHUB_SHA} yet; waiting 10s"
+            sleep 10
+          done
+          echo "::error::Deploy reported success but ${url} does not serve ${GITHUB_SHA}. The published report is stale; see docs/runbooks/PAGES_DEPLOY_RECOVERY.md"
+          exit 1

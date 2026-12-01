@@ -241,3 +241,6 @@ laclaugpt/laclaugpt-2.0/laclaugpt-discourse-analysis-AI/sources/dna-3.1.2.jar
 laclaugpt/laclaugpt-2.0/laclaugpt-discourse-analysis-AI/sources/ATLASti.exe
 /laclaugpt/laclaugpt-2.0/laclaugpt-discourse-analysis-AI/sources
 /laclaugpt/laclaugpt-2.0/laclaugpt-discourse-analysis-AI/sources
+
+# Generated inside the Pages artifact by .github/workflows/pages.yml; never committed.
+docs/build-info.json
