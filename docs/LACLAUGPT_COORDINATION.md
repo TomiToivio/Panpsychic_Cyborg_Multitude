@@ -1,0 +1,87 @@
+# LaclauGPT coordination experiment (#100)
+
+**Status:** runnable coordination prototype; live database, model and pipeline
+integrations are not deployed. Tomi Toivio is the only human researcher in this
+experiment. Additional researchers will have their own signed identities and
+explicit project/dataset grants. No shared human login.
+
+## Architecture
+
+Reuse the Hermes node identity (did:key), PCM signed envelopes and the existing
+Transport interface (Zenoh in deployment, InMemoryTransport for tests).
+The TaskServer is the designated claim authority for one private queue database.
+Run it on one trusted host with persistent local storage, not a network-shared
+SQLite file or multiple competing authorities. Workers and pipeline clients
+send signed requests to the authority, and poll its scoped event stream for
+task claims and completion. Reachability is not authorization.
+
+No payload text, research data or secrets should travel in the task protocol;
+only opaque, non-secret references to separately protected objects. Signed
+messages are not encrypted; use an authenticated confidential network and
+restrict fabric access before sending real operational metadata. The private
+database directory must be owner-only. Back it up consistently.
+
+## Clients and permissions
+
+Use the existing PCM identity bootstrap, start a configured PCM Transport,
+construct TaskQueue with a private file and a fail-closed Policy, and register
+TaskServer(queue, identity).serve(transport). Clients use
+TaskClient(transport, identity, server_did).call(operation, **args).
+
+Explicit DID-based policy grants (never wildcard human identities):
+- task.submit: producer or authorized delegating agent on project/dataset
+- task.read: authorized status/events/cache reader on project/dataset
+- task.worker: configured worker on coordination
+- task.claim and task.execute.<kind>: worker on project/dataset
+- task.cache: approved cache writer on project/dataset
+
+The initial deployment grants human access only to Tomi's DID. Use separate
+private dataset scopes for private conversations; project-wide read grants
+are shared access. Store actual DIDs, endpoints and encrypted configuration in
+LaclauGPT-Private; inject credentials at runtime. Never commit signing keys.
+
+Submit with project, dataset, kind, payload_ref, request_key and optional
+parent/priority. Dashboard uses chat or rag; analysis cron uses daily_summary
+or analysis; collection cron uses ethnography or fetch_data. Use stable
+request keys for cron retries. Zero workers means pending; authorized local
+Python/RAG fallback is a deployment integration, not automatic downgrade.
+
+Workers heartbeat, claim eligible kinds, renew their lease during long jobs,
+finish with result_ref or retry=True, and poll events. A running parent may
+submit a child with parent=<task id>, then defer itself; it becomes claimable
+when children terminate, including failure. Handlers must check child results,
+avoid duplicate side effects using task IDs, and finish only with verified
+results. Claims fence stale completions, not external side effects.
+
+## Skill and route contract
+
+Task kinds and model defaults live in task_queue.ROUTES. The task_worker
+Skill class accepts a versioned handler that resolves an opaque payload via
+scoped services and returns an opaque result reference. The same skill
+implementation/version must be deployed to every worker.
+
+| Kind | Skill contract |
+| --- | --- |
+| lookup | deterministic Python, return evidence identifiers |
+| rag | LlamaIndex graph/vector lookup, cite sources, Gemma4:e4b |
+| analysis | evidence-linked analysis, Gemma4:31b-cloud |
+| daily_summary | dated discourse report with sources, uncertainty and coverage |
+| ethnography / fetch_data | collect authorized public evidence, return ingestion receipt |
+| chat / research | synthesize evidence, delegate if missing, distinguish speculation |
+| maintenance | inspect and propose; separate approval for destructive actions |
+
+Complex skills use Hermes and deepseek-v4.1-flash:cloud. Registered handlers
+are required; no unrestricted tool access or automatic cloud disclosure.
+Cache methods are explicitly scoped by requesting DID, project, dataset,
+normalized query, model and data/authorization revision, for 24 hours.
+A deployment must update the revision when the index or access changes.
+
+## Local verification
+
+    PYTHONPATH=src pytest -q tests/test_laclaugpt_tasks.py
+
+Tests exercise the signed transport, authorization, contention, lease recovery,
+single-worker delegation and cache isolation. Remaining work: wire real
+pipeline clients, private deployment configuration, database and LlamaIndex
+tools, actual model-backed Hermes skills, automatic cache/fallback routing,
+long-running worker lifecycle, encrypted live transport and three-node tests.
