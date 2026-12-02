@@ -127,3 +127,27 @@ Handlers must cooperate with cancellation and must not block the event loop.
 
 The local integration test uses synthetic handlers and separate identities for
 each producer, including Tomi, with no production data or cloud model calls.
+
+## Submitting from a pipeline or cron
+
+Install PCM on the producer host. Configure `PCM_NODE_DIR` with that producer's
+existing private identity directory, `PCM_TASK_SERVER_DID` with the pinned
+coordinator DID, and `PCM_TASK_SERVER_URL` with its base URL on the confidential
+mesh. The coordinator must serve TaskServer on the HTTP transport. The contact
+listener alone does not register the task service.
+
+For each scheduled reporting period pass the date chosen by the pipeline and
+a stable opaque reference to its inputs. A retry for that date returns the
+original task ID. The command exits after acknowledgment, even with no workers.
+
+```sh
+pcm-task daily --kind daily_summary --day "$report_day" --project AI26 --dataset posts --payload-ref "$summary_ref"
+pcm-task daily --kind ethnography --day "$report_day" --project AI26 --dataset posts --payload-ref "$collection_ref"
+pcm-task submit --producer visualization --kind rag --project AI26 --dataset posts --payload-ref "$question_ref" --request-key "$request_id"
+pcm-task status "$task_id"
+```
+
+A direct chat uses the same submit command with `--producer human --kind chat`
+and Tomi's own identity. Submit prints a JSON task ID. Status returns the
+authorized task state and result reference when available. Run each scheduled
+job under its own configured producer identity.
