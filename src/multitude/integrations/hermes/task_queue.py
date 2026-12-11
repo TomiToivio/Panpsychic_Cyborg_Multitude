@@ -17,6 +17,7 @@ from multitude.pcm.policy import Policy
 
 #: The queue does not own the vocabulary (#100): skills, routes and the retry budget come from the
 #: contract module, so a task type cannot exist on one side and be unknown on the other.
+from .redaction import assert_reference_is_safe  # noqa: E402
 from .tasks import APPROVAL_REQUIRED_SKILLS, MAX_ATTEMPTS, SKILL_ROUTES as ROUTES  # noqa: E402
 
 
@@ -84,6 +85,9 @@ class TaskQueue:
         self.authorize(actor, "submit", project, dataset)
         if kind not in ROUTES or not payload_ref or not request_key:
             raise ValueError("known kind, payload reference and request key required")
+        # The payload *fields* are checked by the task contract; the *reference* is checked here, because a URI
+        # with userinfo would otherwise be stored verbatim and handed back by status() (#100).
+        assert_reference_is_safe(payload_ref, field="payload_ref")
         # Fail closed on high-impact skills: a maintenance task waits for a human even if the caller
         # forgot the flag, and an approval state is never claimable (unlike 'queued').
         state = "awaiting_approval" if requires_approval or kind in APPROVAL_REQUIRED_SKILLS else "queued"
@@ -241,6 +245,8 @@ class TaskQueue:
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
             if result_ref:
+                # A result reference is the most likely place for a credential to travel: it usually *is* a URI.
+                assert_reference_is_safe(result_ref, field="result_ref")
                 state = "completed"
             elif retry and row["attempts"] < MAX_ATTEMPTS:
                 state = "queued"
@@ -291,6 +297,7 @@ class TaskQueue:
 
     def cache_put(self, actor, *, project, dataset, query, revision, model, result_ref):
         self.authorize(actor, "cache", project, dataset)
+        assert_reference_is_safe(result_ref, field="result_ref")
         key = self.cache_key(actor, project, dataset, query, revision, model)
         with self.transaction() as db:
             db.execute("INSERT OR REPLACE INTO cache VALUES(?,?,?)",
