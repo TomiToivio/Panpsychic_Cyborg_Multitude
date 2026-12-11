@@ -97,3 +97,20 @@ are in [`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md`](docs/PCM_LACLAUGPT_AGENT_PLATFOR
 
 
 LaclauGPT
+
+## LaclauGPT family: reciprocal daily research and NoöPunk cross-fertilization (2026-12-11)
+
+**Scope:** [LaclauGPT](https://github.com/TomiToivio/LaclauGPT) is the academic and scientific umbrella. PCM is an **unofficial, optional, experimental** LaclauGPT subproject for collective intelligence, cyborg philosophy, a future human–AI political operating system, and sociological/philosophical/political manifesto work. [NoöPunk](https://github.com/TomiToivio/NooPunk) is PCM's **unofficial experimental sibling** for agent-based social-data-science simulation, speculative futures, computer/tabletop RPGs, and optimistic left-wing **idealist cyberpunk**: **NoöPunk = Noösphere + Cyberpunk**. The guiding cyborg assemblage is **AI = HUMAN + LLM + LANGUAGE + INTERNET**.
+
+**Distinct writing voices:** LaclauGPT is academic, scientific, professional. PCM's political philosophy/activism combines Federico Faggin's Quantum Information Panpsychism, Donna Haraway's *Cyborg Manifesto*, and Hardt/Negri's *Empire*, carefully labelled as philosophy rather than scientific proof. NoöPunk speaks in humorous, optimistic, left-wing accelerationist Philip K. Dick-flavoured speculative fiction, while its factual reports remain dated, independently sourced and calibrated. Never import NoöPunk fiction into LaclauGPT empirical findings as if it were data.
+
+**Reciprocal daily watch:** PCM Daily Watch, already scheduled separately, must read meaningful new/updated public-safe daily reports in [LaclauGPT](https://github.com/TomiToivio/LaclauGPT/tree/main/docs/reports) and [NoöPunk](https://github.com/TomiToivio/NooPunk/tree/main/docs/reports), as well as PCM's own recent reports, at each run. NoöPunk Daily Watch reciprocally examines PCM and LaclauGPT. Summarize **cross-project synthesis** without duplicating events or presenting shared sources as independent corroboration. Ask how an empirical LaclauGPT method or phenomenon could inform PCM collective agency, how PCM governance could yield testable NoöPunk ABSS mechanisms, and how NoöPunk fiction could pose hypotheses without becoming purported evidence.
+
+**Boundaries:** Reciprocal observation is conceptual cross-fertilization only, not permission inheritance, private data transfer, source-code synchronization, auto-deployment, autonomous gameplay work, or scientific-manuscript editing. Existing PCM platform status, human-in-the-loop, authorization, privacy, and [NoöPunk ABSS-first #1335](https://github.com/TomiToivio/NooPunk/issues/1335) remain authoritative. Protect EP24 and every restricted data source. See [NoöPunk #1343](https://github.com/TomiToivio/NooPunk/issues/1343) for the documentation task.
+
+This directive is an agent-assisted collective editing contribution, not an authored scientific manuscript.
+
+LaclauGPT
+
+---
+
