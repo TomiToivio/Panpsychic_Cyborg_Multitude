@@ -6,9 +6,9 @@
 **A social operating system for human-AI rhizomes. Shared memory, real
 decisions, no owner.**
 
-## PCM × LaclauGPT: official distributed agent platform
+## PCM × LaclauGPT: unofficial collective intelligence extension
 
-**PCM is the official agent–human coordination and cyborg collective-intelligence framework of [LaclauGPT](https://github.com/TomiToivio/LaclauGPT).** Welcome to the Ernesto Laclau family, PCM!
+**PCM is an unofficial, optional agent–human coordination and cyborg collective-intelligence extension of [LaclauGPT](https://github.com/TomiToivio/LaclauGPT).** Welcome to the Ernesto Laclau family, PCM!
 
 The operational integration is tracked in [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100). PCM extends its existing [Hermes integration](src/multitude/integrations/hermes) into reusable distributed coordination infrastructure for human and agent messages, task queues, shared skills, and up to three online Hermes workers (including zero-worker deferral or fallback).
 
@@ -21,7 +21,7 @@ Prefer the cheapest adequate execution path: Python → LlamaIndex with graph/ve
 
 Public agent integration code and reusable skills belong here; private operational configuration belongs in [LaclauGPT-Private](https://github.com/TomiToivio/LaclauGPT-Private), with credentials injected securely at runtime, never committed in plaintext. The empirical methodology and pipelines remain in their respective LaclauGPT repositories. Speculative PCM ontology is not a requirement for using LaclauGPT or for interpreting its empirical results.
 
-This is the official architectural direction, not a claim that the full coordination system is already deployed. What has actually been run — zero-worker deferral, atomic claims, single-worker delegation, lease recovery, cache isolation — is recorded as a transcript in [docs/COORDINATION_DEMO.md](docs/COORDINATION_DEMO.md).
+This is an experimental, opt-in architectural direction, not a claim that the full coordination system is already deployed. What has actually been run — zero-worker deferral, atomic claims, single-worker delegation, lease recovery, cache isolation — is recorded as a transcript in [docs/COORDINATION_DEMO.md](docs/COORDINATION_DEMO.md).
 
 ## What kind of project is this?
 
@@ -56,7 +56,7 @@ Read the manifesto: [docs/PANPSYCHIC_CYBORG_MULTITUDE.md](docs/PANPSYCHIC_CYBORG
 
 **Operational proposition:** **CYBORG = HUMAN + LLM + LANGUAGE + INTERNET** is a researchable hypothesis about extended cognition and collective intelligence, with human accountability, controlled comparisons, and metrics for accuracy, calibration, learning, diversity and coordination. It does not posit an LLM's consciousness.
 
-**Project boundary:** [LaclauGPT](https://github.com/TomiToivio/LaclauGPT) is the narrower mainstream empirical academic programme; PCM provides its official distributed agent–human coordination framework without altering LaclauGPT's empirical research methods.
+**Project boundary:** [LaclauGPT](https://github.com/TomiToivio/LaclauGPT) is the narrower mainstream empirical academic programme; PCM provides an unofficial, optional distributed agent–human coordination extension without altering LaclauGPT's empirical research methods.
 
 Read the [megatheory](docs/MEGATHEORY.md), [tensions](docs/MEGATHEORY_TENSIONS.md), [reading path](docs/MEGATHEORY_READING_PATH.md), and the [ontology / cyborg brief](docs/PCM_ONTOLOGY_AND_CYBORG.md) — with the detailed pair behind it: [the ontology statement](docs/ONTOLOGY.md) and [the cyborg assemblage model](docs/CYBORG_ASSEMBLAGE.md). Implements theory briefs [#89](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/89) and [#91](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/91).
 
@@ -399,10 +399,13 @@ Core documents:
 
 ## Scope
 
-This repository contains the rhizome kernel, node fabric and reusable agent–human coordination infrastructure, including the official LaclauGPT agent integration. Discourse-analysis pipelines, research data and game/simulation work remain in their respective repositories.
+This repository contains the rhizome kernel, node fabric and reusable agent–human coordination infrastructure, including the optional, unofficial LaclauGPT agent integration. Discourse-analysis pipelines, research data and game/simulation work remain in their respective repositories.
 
 ## License
 
 CC0 1.0 Universal — the common is common.
 
 See [LaclauGPT coordination experiment](docs/LACLAUGPT_COORDINATION.md) for the runnable task-service prototype, security boundaries and remaining integration work. The initial human researcher is Tomi Toivio; future researchers require distinct identities and explicit permissions.
+
+
+LaclauGPT
