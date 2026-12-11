@@ -1,4 +1,4 @@
-# PCM as the LaclauGPT agent platform (#100)
+# PCM as an unofficial collective intelligence extension of LaclauGPT (#100)
 
 Status: **signed coordination prototype; live deployment pending.** This page documents what exists, what the task contract
 adds, and what is honestly still missing. It is the inspection half of #100's first acceptance item.
@@ -122,3 +122,6 @@ spent — either the lease expired three times or the worker asked to retry afte
 different operational facts: the first needs a human to look at the cause, the second needs a human to
 decide whether the task should exist at all. `MAX_ATTEMPTS` is one number, used by the queue and exposed
 to callers.
+
+
+LaclauGPT
