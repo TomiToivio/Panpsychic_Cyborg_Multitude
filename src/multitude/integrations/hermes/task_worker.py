@@ -6,7 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
-from multitude.integrations.hermes.task_queue import ROUTES
+from multitude.integrations.hermes.model_routes import NoModelAvailable, always_available, select_model
 
 
 @dataclass(frozen=True)
@@ -15,7 +15,8 @@ class Skill:
     run: Callable[[dict, str], Awaitable[str | None]]
 
 
-async def work_once(client, project, dataset, skills: dict[str, Skill], *, heartbeat_interval=20):
+async def work_once(client, project, dataset, skills: dict[str, Skill], *, heartbeat_interval=20,
+                   probe=always_available):
     """Execute one available task; handlers return only opaque result references.
 
     A handler that schedules children can return None to yield the parent.
@@ -30,7 +31,8 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         return None
     lease = {"task_id": task["id"], "lease": task["lease"]}
     try:
-        model = ROUTES[task["kind"]][1]
+        selection = select_model(task["kind"], probe)
+        model = selection.model
         async def keep_lease():
             while True:
                 await asyncio.sleep(heartbeat_interval)
@@ -53,6 +55,12 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
             await client.call("defer", **lease)
         else:
             await client.call("finish", **lease, result_ref=result)
+    except NoModelAvailable as unavailable:
+        # No capacity is not a failure: release the task instead of charging it an attempt, so a provider
+        # outage cannot walk a good task into the dead-letter list (#100).
+        with suppress(Exception):
+            await client.call("release", **lease, reason="no_model")
+        raise NoModelAvailable(str(unavailable)) from None
     except Exception:
         # A lost lease must not mask the original failure.
         with suppress(Exception):
