@@ -80,7 +80,9 @@ Before major architectural changes, read README.md, docs/USER_GUIDE.md, docs/NET
 
 ## LaclauGPT coordination mandate
 
-PCM is the official distributed agent–human coordination and cyborg collective-intelligence framework of LaclauGPT. Follow [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100) for implementation requirements.
+Shared agent skill rule: PCM is opt-in and experimental. LaclauGPT must remain independently operable. Skills inherit no authority from affiliation; require explicit project/dataset grants, preserve empirical methods, and never expose restricted research data. Distinguish tested prototypes from verified live wiring. No deployment or cloud permission is implied.
+
+PCM is an unofficial, optional distributed agent–human coordination and cyborg collective-intelligence extension of LaclauGPT. Follow [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100) for implementation requirements.
 
 Architecture, the task contract and the honest status of every layer — including what is *not* built yet —
 are in [`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md`](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md). The contract and signed queue prototype exist, including reusable producer clients and automatic read-only caching. Live pipeline wiring and private deployment remain outstanding. Do not describe the platform as deployed.
@@ -92,3 +94,6 @@ are in [`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md`](docs/PCM_LACLAUGPT_AGENT_PLATFOR
 - Keep LaclauGPT empirical methodology separate from speculative PCM theory. Preserve human oversight, least privilege and existing participant rights. Keep implementation simple, readable and explainable; do not present planned functionality as deployed.
 
 - The experimental LaclauGPT deployment admits only Tomi Toivio as human researcher. Future researchers need distinct authenticated identities, private conversation scopes and explicit grants; never hard-code a shared human identity.
+
+
+LaclauGPT
