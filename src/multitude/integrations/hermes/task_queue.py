@@ -207,6 +207,25 @@ class TaskQueue:
             db.execute("UPDATE tasks SET state='queued' WHERE id=?", (task_id,))
             self.event(db, task_id, actor, "approved")
 
+    def release(self, actor, *, task_id, lease, reason=""):
+        """Give a claimed task back without spending an attempt (#100).
+
+        A worker that cannot run a task because the model is unavailable has not failed the task, and charging
+        it an attempt would let a provider outage walk a task into the dead-letter list. This is the difference
+        between "no capacity" and "this job is bad"; the queue must be able to tell them apart.
+        """
+        with self.transaction() as db:
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if not row:
+                raise PermissionError("unknown task")
+            self.authorize(actor, "claim", row["project"], row["dataset"])
+            if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease):
+                raise PermissionError("stale or foreign lease")
+            db.execute(
+                "UPDATE tasks SET state='queued',worker=NULL,lease=NULL,expiry=NULL,"
+                "attempts=max(attempts-1,0) WHERE id=?", (task_id,))
+            self.event(db, task_id, actor, "released" + (":" + reason if reason else ""))
+
     def defer(self, actor, *, task_id, lease):
         """Yield a parent so even a single worker can run its children."""
         with self.transaction() as db:
