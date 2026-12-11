@@ -136,3 +136,100 @@ def test_a_flag_on_an_ordinary_skill_also_holds_the_task(tmp_path: Path) -> None
                         request_key="held-1", requires_approval=True)
     assert queue.status("human", task_id=task)["state"] == "awaiting_approval"
     assert queue.claim("w1", **SCOPE, kinds=["lookup"], lease_seconds=30) is None
+
+
+def test_signed_human_approval_via_pipeline_client_is_fail_closed(tmp_path: Path) -> None:
+    """A signed human client can release an approved scope; peers cannot imitate it."""
+    import asyncio
+
+    from multitude.integrations.hermes.pipeline_client import PipelineClient
+    from multitude.integrations.hermes.task_protocol import TaskClient, TaskServer
+    from multitude.pcm.bootstrap import ensure_node_identity
+    from multitude.pcm.transport import InMemoryTransport
+
+    async def scenario() -> None:
+        identities = {name: ensure_node_identity(str(tmp_path / name))
+                      for name in ("server", "human", "worker", "other")}
+        human_did = identities["human"]["did"]
+        worker_did = identities["worker"]["did"]
+        other_did = identities["other"]["did"]
+        policy = Policy().allow("task.submit", "AI26/posts", authors=(human_did,))
+        policy.allow("task.read", "AI26/posts", authors=(human_did,))
+        policy.allow("task.approve", "AI26/posts", authors=(human_did,))
+        policy.allow("task.worker", "coordination", authors=(worker_did,))
+        policy.allow("task.claim", "AI26/posts", authors=(worker_did,))
+        policy.allow("task.execute.maintenance", "AI26/posts", authors=(worker_did,))
+
+        queue = TaskQueue(tmp_path / "signed.db", policy)
+        transport = InMemoryTransport()
+        await transport.start()
+        try:
+            await TaskServer(queue, identities["server"]).serve(transport)
+            def signed_client(name: str) -> TaskClient:
+                return TaskClient(transport, identities[name], identities["server"]["did"])
+
+            human = PipelineClient(signed_client("human"), "human")
+            worker = signed_client("worker")
+            outsider = signed_client("other")
+            task_id = await human.submit(project="AI26", dataset="posts", kind="maintenance",
+                                         payload_ref="ref:synthetic-review", request_key="pilot-approval")
+            assert (await human.status(task_id))["state"] == "awaiting_approval"
+            await worker.call("heartbeat")
+            assert await worker.call("claim", project="AI26", dataset="posts",
+                                     kinds=["maintenance"]) is None
+            with pytest.raises(RuntimeError):
+                await outsider.call("approve", task_id=task_id)
+            with pytest.raises(PermissionError):
+                await PipelineClient(worker, "analysis").approve(task_id)
+            assert (await human.status(task_id))["state"] == "awaiting_approval"
+            await human.approve(task_id)
+            claim = await worker.call("claim", project="AI26", dataset="posts",
+                                      kinds=["maintenance"])
+            assert claim is not None and claim["id"] == task_id
+            await worker.call("finish", task_id=task_id, lease=claim["lease"],
+                              result_ref="ref:synthetic-reviewed")
+            assert (await human.status(task_id))["result"] == "ref:synthetic-reviewed"
+            events = await human.events(project="AI26", dataset="posts")
+            assert [event["state"] for event in events] == [
+                "awaiting_approval", "approved", "claimed", "completed"
+            ]
+        finally:
+            await transport.stop()
+
+    asyncio.run(scenario())
+
+
+def test_cache_hit_cannot_skip_explicit_human_approval(tmp_path: Path) -> None:
+    """An approved read-only cache entry is not authority to bypass approval."""
+    import hashlib
+
+    policy = policy_for(approvers=("human",), workers=("w1",))
+    policy.allow("task.cache", "AI26/posts", authors=("human",))
+    queue = queue_with(policy, tmp_path)
+    query = "AI collective intelligence"
+    fingerprint = hashlib.sha256(query.encode()).hexdigest()
+    from multitude.integrations.hermes.task_queue import ROUTES
+
+    queue.cache_put("human", **SCOPE, query=fingerprint, revision="v1",
+                    model=ROUTES["rag"][1], result_ref="ref:existing-evidence")
+    held = queue.submit(
+        "human", **SCOPE, kind="rag", payload_ref="ref:synthetic-question",
+        request_key="human-review-1", requires_approval=True,
+        query_fingerprint=fingerprint, cache_revision="v1",
+    )
+    assert queue.status("human", task_id=held)["state"] == "awaiting_approval"
+    assert queue.status("human", task_id=held)["result"] is None
+    assert queue.claim("w1", **SCOPE, kinds=["rag"]) is None
+    with pytest.raises(PermissionError):
+        queue.approve("w1", task_id=held)
+    assert queue.status("human", task_id=held)["state"] == "awaiting_approval"
+
+    queue.approve("human", task_id=held)
+    claimed = queue.claim("w1", **SCOPE, kinds=["rag"])
+    assert claimed is not None and claimed["id"] == held
+    queue.finish("w1", task_id=held, lease=claimed["lease"],
+                 result_ref="ref:human-approved-evidence")
+    assert queue.status("human", task_id=held)["result"] == "ref:human-approved-evidence"
+    assert [event["state"] for event in queue.events("human", **SCOPE)] == [
+        "awaiting_approval", "approved", "claimed", "completed",
+    ]

@@ -127,7 +127,9 @@ class TaskQueue:
                 db.execute("INSERT INTO task_cache VALUES(?,?)", (task, cache_key))
                 cached = db.execute("SELECT result FROM cache WHERE key=? AND expiry>?",
                                     (cache_key, self.clock())).fetchone()
-                if cached:
+                if cached and state == "queued":
+                    # Even a valid cache hit cannot replace an explicit human decision.
+                    # An awaiting_approval task must remain unclaimable until approved.
                     db.execute("UPDATE tasks SET state='completed',result=? WHERE id=?",
                                (cached[0], task))
                     self.event(db, task, actor, "cache_hit")

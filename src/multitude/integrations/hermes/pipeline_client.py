@@ -41,6 +41,17 @@ class PipelineClient:
             args["cache_revision"] = revision
         return await self.call("submit", **args)
 
+    async def approve(self, task_id):
+        """Request human approval; the server's signed DID policy is authoritative.
+
+        Only the human producer exposes this convenience method. A malicious caller
+        cannot gain approval rights by bypassing it: TaskQueue.approve still checks
+        the authenticated actor's task.approve grant for the task's exact scope.
+        """
+        if self.producer != "human":
+            raise PermissionError("only the human producer exposes task approval")
+        return await self.call("approve", task_id=task_id)
+
     async def status(self, task_id):
         return await self.call("status", task_id=task_id)
 
