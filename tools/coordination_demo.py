@@ -267,14 +267,52 @@ async def run(workdir: Path, transcript: Transcript) -> None:
     )
     transcript.note("the tools carry no project/dataset parameter: the scope is bound at construction")
 
-    # --- 9. the event stream is the audit trail -----------------------------------------
+    # --- 9. a high-impact task waits for a human and is not silently run -------------------
+    # Cooperation Bench (arXiv:2612.15271) negative case: missing human approval must leave the task
+    # pending. `maintenance` is in APPROVAL_REQUIRED_SKILLS, so the queue holds it even without a flag.
+    policy.allow("task.approve", "AI26/posts", authors=(tomi["did"],))
+    # The cache scenario moved the clock past the workers' heartbeat TTL; presence must be renewed
+    # before a claim, which is the same rule a real worker follows after any long pause.
+    for worker in (collection, analysis):
+        await worker.call("heartbeat")
+    maintenance = await human.call(
+        "submit", **SCOPE, kind="maintenance", payload_ref="ref:inspect-index", request_key="maint-1"
+    )
+    held = await human.call("status", task_id=maintenance)
+    unclaimed = await analysis.call("claim", **SCOPE, kinds=["maintenance"], lease_seconds=30)
+    agent_approval_refused = False
+    try:
+        await analysis.call("approve", task_id=maintenance)
+    except RuntimeError:
+        agent_approval_refused = True
+    still_held = await human.call("status", task_id=maintenance)
+    await human.call("approve", task_id=maintenance)
+    released = await analysis.call("claim", **SCOPE, kinds=["maintenance"], lease_seconds=30)
+    transcript.step(
+        9,
+        "human approval gate",
+        f"maintenance task {maintenance[:8]} submitted {held['state']}; a worker's claim returned "
+        f"{unclaimed}; agent approval refused: {agent_approval_refused}; still {still_held['state']} "
+        f"after the refusal; after human approval claimed: {released is not None}",
+        held["state"] == "awaiting_approval"
+        and unclaimed is None
+        and agent_approval_refused
+        and still_held["state"] == "awaiting_approval"
+        and released is not None,
+    )
+    transcript.note("an approval state is not 'queued': no worker can claim it, so nothing proceeds silently")
+    if released:
+        await analysis.call("finish", task_id=released["id"], lease=released["lease"],
+                            result_ref="ref:inspected")
+
+    # --- 10. the event stream is the audit trail ----------------------------------------
     events = await human.call("events", **SCOPE)
     states = [event["state"] for event in events]
     transcript.step(
-        9,
+        10,
         "audit trail",
         f"{len(events)} events for the human's scope: {' → '.join(dict.fromkeys(states))}",
-        "completed" in states and "claimed" in states,
+        "completed" in states and "claimed" in states and "approved" in states,
     )
 
     await transport.stop()

@@ -20,6 +20,11 @@ Five rules are encoded here, each because the alternative corrupts a distributed
   leaves the producer.
 * **State only moves forward.** `assert_transition` rejects a result for a task that was never claimed, a
   second claim for a live claim, and any revival of a dead-lettered task.
+
+A sixth rule was added on 11 December 2026: **a high-impact skill must declare that it needs human
+approval**, and a task awaiting that approval (`AWAITING_APPROVAL`) is not claimable. Missing approval
+leaves the task pending rather than letting it proceed — the negative case from the Cooperation Bench
+preprint (arXiv:2612.15271).
 """
 from __future__ import annotations
 
@@ -77,6 +82,13 @@ PRODUCER_SKILLS: dict[str, frozenset[str]] = {
 #: Attempts a task gets before it becomes a dead letter. One number, used by the queue and the contract.
 MAX_ATTEMPTS = 3
 
+#: Skills whose effects a human must approve before a worker may run them (#100: "human approval for
+#: destructive or privileged actions"). A request for one of these must declare `requires_approval=True`;
+#: the queue then holds it in `AWAITING_APPROVAL`, which no worker can claim. A missing approval therefore
+#: leaves the task *pending* — it must never silently proceed (Cooperation Bench, arXiv:2612.15271,
+#: negative case).
+APPROVAL_REQUIRED_SKILLS: frozenset[str] = frozenset({"maintenance"})
+
 #: The canonical vocabulary: the route table's keys, in order.
 SKILLS = tuple(SKILL_ROUTES)
 
@@ -96,6 +108,7 @@ class TaskState(StrEnum):
     """
 
     QUEUED = "queued"
+    AWAITING_APPROVAL = "awaiting_approval"
     CLAIMED = "claimed"
     RUNNING = "running"
     DONE = "done"
@@ -106,7 +119,8 @@ class TaskState(StrEnum):
 
 #: Legal moves. A state not listed here cannot be reached, and no state may go backwards.
 TRANSITIONS: dict[TaskState, tuple[TaskState, ...]] = {
-    TaskState.QUEUED: (TaskState.CLAIMED, TaskState.CANCELLED),
+    TaskState.QUEUED: (TaskState.CLAIMED, TaskState.AWAITING_APPROVAL, TaskState.CANCELLED),
+    TaskState.AWAITING_APPROVAL: (TaskState.QUEUED, TaskState.CANCELLED),  # QUEUED: a human approved
     TaskState.CLAIMED: (TaskState.RUNNING, TaskState.QUEUED, TaskState.FAILED),  # QUEUED: lease expired
     TaskState.RUNNING: (TaskState.DONE, TaskState.FAILED),
     TaskState.FAILED: (TaskState.QUEUED, TaskState.DEAD_LETTER),  # QUEUED: retry budget left
@@ -161,9 +175,10 @@ class TaskRequest(BaseModel):
     priority: int = Field(default=1, ge=0, le=3)
     created_at: str = Field(default_factory=lambda: _iso(_now()))
     max_attempts: int = Field(default=3, ge=1, le=10)
+    requires_approval: bool = False
 
     def model_post_init(self, __context: Any) -> None:
-        """Refuse an unknown skill or a secret-shaped payload.
+        """Refuse an unknown skill, an unapproved high-impact skill or a secret-shaped payload.
 
         Validation lives here rather than in field validators so the caller receives `TaskContractError`
         with the reason, not a pydantic `ValidationError` wrapping it: this module's errors are part of its
@@ -175,6 +190,12 @@ class TaskRequest(BaseModel):
         if canonical != self.skill:
             # A frozen dataclass cannot be edited in place; the alias is resolved by the factory below.
             object.__setattr__(self, "skill", canonical)
+        if canonical in APPROVAL_REQUIRED_SKILLS and not self.requires_approval:
+            # Fail closed, and say why: a task that skipped the flag must not be quietly run unapproved.
+            raise TaskContractError(
+                f"skill {canonical!r} is high-impact and must declare requires_approval=True; "
+                "a task awaiting a human decision is not a task a worker may run"
+            )
         offending = _contains_secret(self.payload)
         if offending:
             raise TaskContractError(

@@ -14,10 +14,11 @@ adds, and what is honestly still missing. It is the inspection half of #100's fi
 | Hermes adapter | `src/multitude/integrations/hermes/adapter.py` — thin boundary onto `MultitudeService` | working |
 | Hermes tools | `src/multitude/integrations/hermes/tools.py` — narrow read/draft functions | working |
 | Permissions | `src/multitude/integrations/hermes/permissions.py` — capability separated from authority | working |
-| **Task contract** | `src/multitude/integrations/hermes/tasks.py` | **this increment** |
-| Durable queue, claims, leases, presence | `task_queue.py` | prototype |
+| **Task contract** | `src/multitude/integrations/hermes/tasks.py` | working (tested) |
+| Durable queue, claims, leases, presence | `task_queue.py` | prototype (tested); live deployment pending |
+| Human approval gate | `task_queue.approve()` + `APPROVAL_REQUIRED_SKILLS` | prototype (tested); deployed approver identity pending |
 | Cost-aware routing, 24-hour cache | `task_queue.py` | fixed routes and automatic opt-in read-only cache; model fallback pending |
-| Scoped database tools and per-task skills | `task_skills.py` | **partial**: versioned registry and task-bound tools; live database/LlamaIndex adapters still deployment work |
+| Scoped database tools and per-task skills | `task_skills.py` / `laclau_tools.py` | **partial**: versioned registry and task-bound tools; live database/LlamaIndex adapters still deployment work |
 | Pipeline clients (DV / DA / DC) | `pipeline_client.py` | reusable signed client; live wiring pending |
 
 ## The task contract
@@ -93,13 +94,32 @@ could not run the protocol tests at all. It is now a dependency (`cryptography>=
 running the new contract tests in an isolated `uv` environment — the kind of gap a "tests pass on my
 machine" claim hides.
 
-## Next increments, in dependency order
+## Approvals: pending is a state, not an answer
 
-1. Durable queue with atomic claim, lease expiry and recovery (0–3 workers), backed by the states above.
-2. Presence and capability advertisement over the existing transport.
-3. Cost-aware routing (deterministic → RAG/cache → analysis → deep research) with the 24-hour cache.
-4. Scoped database tools and the per-task skill versions.
-5. Pipeline clients and the end-to-end demonstration.
+`maintenance` is in `APPROVAL_REQUIRED_SKILLS`. A request for it must declare `requires_approval=True`, the
+queue stores it as `awaiting_approval`, and `claim` selects only `queued` — so an unapproved task is
+invisible to every worker rather than merely discouraged. `approve()` needs the `task.approve` grant in the
+local policy, which the deployment gives to human identities; an agent DID attempting it is refused before
+the queue body runs, and a task that is not waiting cannot be approved into existence.
+
+The negative case is the point: a system that quietly proceeds when approval is missing cannot be
+distinguished from one that had approval. Named from the Cooperation Bench preprint (arXiv:2612.15271,
+11 December 2026), exercised in `tests/test_issue_100_approval_gate.py` and demo scenario 9.
+
+## What landed, and what is still missing
+
+Landed and tested over the in-memory transport (see `docs/COORDINATION_DEMO.md` for the transcript): the task
+contract; the durable queue with atomic claims, leases, recovery and dead letters; presence for 0–3 workers;
+the human approval gate; scoped tools; versioned per-task skills; reusable producer clients; and the opt-in
+24-hour read-only cache.
+
+Still missing, in dependency order:
+
+1. Live database and LlamaIndex adapters behind `ScopedTools` — deployment-owned, not part of the public repo.
+2. Model-backed skill handlers and automatic model fallback in the router.
+3. Live pipeline submission from Data-Collection, Data-Analysis and Data-Visualization, verified against
+   their real endpoints under a separate authorization.
+4. A deployed three-node run over the Zenoh transport, with real approver identities.
 
 Nothing in this document implies the system already exists.
 

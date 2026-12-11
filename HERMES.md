@@ -28,9 +28,29 @@ Agent proposals remain proposals until normal PCM governance accepts them. Agent
 
 Transport participation depends on the existing PCM transport adapters and their configuration. Hermes does not own a separate Zenoh bus or Telegram bot stack. High-impact development/administrative tools are intentionally absent from the default adapter.
 
-## Official LaclauGPT integration (planned)
+## Unofficial, optional LaclauGPT integration (prototype, not deployed)
 
-PCM is LaclauGPT's official distributed agent–human coordination framework. The implementation requirements are in [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100): shared task queue and peer messaging for zero to three online Hermes workers; clients in Data-Collection, Data-Analysis and Data-Visualization; reusable skills for RAG, daily discourse summaries, digital ethnography, missing-data requests, maintenance and research; and scoped access to distributed LaclauGPT databases. Use the cheapest sufficient route (Python, local RAG/Gemma4:e4b, Gemma4:31b-cloud, or Hermes/DeepSeek V4.1 Flash Cloud). Keep the existing PCM permission boundary and use secure private deployment configuration via LaclauGPT-Private. The full coordination system is not yet implemented.
+PCM is an **unofficial, optional** agent–human coordination and cyborg collective-intelligence extension of
+[LaclauGPT](https://github.com/TomiToivio/LaclauGPT). It is not LaclauGPT's official platform, and LaclauGPT
+remains independently operable with PCM absent, disabled or removed: no pipeline, method, dataset or paper
+depends on it. Affiliation grants no permissions — every request still passes the PCM policy boundary.
+
+The implementation requirements are in [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100):
+shared task queue and peer messaging for zero to three online Hermes workers; clients in Data-Collection,
+Data-Analysis and Data-Visualization; reusable skills for RAG, daily discourse summaries, digital ethnography,
+missing-data requests, maintenance and research; and scoped access to distributed LaclauGPT databases. Use the
+cheapest sufficient route (Python, local RAG/Gemma4:e4b, Gemma4:31b-cloud, or Hermes/DeepSeek V4.1 Flash
+Cloud). Keep the existing PCM permission boundary and use secure private deployment configuration via
+LaclauGPT-Private.
+
+Honest status: the signed task contract, durable queue, atomic claims and leases, presence, scoped tools,
+per-task skills, producer clients, read-only caching and a human-approval gate exist as **tested prototypes**
+driven over an in-memory transport; live pipeline wiring, database/LlamaIndex adapters and a deployed
+multi-node run are **unverified**. Nothing here implies scheduler, deployment or permission changes.
+See [docs/PCM_LACLAUGPT_AGENT_PLATFORM.md](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md) for the layer-by-layer state.
+
+Speculative PCM theory (panpsychism, consciousness research) is not part of this integration and is never
+mixed into LaclauGPT's empirical results.
 
 
 See [LaclauGPT coordination experiment](docs/LACLAUGPT_COORDINATION.md) for the runnable task-service prototype, security boundaries and remaining integration work. The initial human researcher is Tomi Toivio; future researchers require distinct identities and explicit permissions.

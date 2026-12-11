@@ -1,0 +1,138 @@
+# -*- coding: utf-8 -*-
+"""The approval gate: a task awaiting a human decision must stay pending (#100).
+
+This is the negative case named on 11 December 2026 from the Cooperation Bench preprint
+(arXiv:2612.15271): a system that quietly proceeds when approval is missing cannot be told apart from one
+that had approval. The tests below pin the three ways that could happen — the contract accepting an
+unflagged high-impact skill, the queue letting a worker claim an unapproved task, and an agent DID
+approving its own work — and the one path that must work: a human releases the task, and only then can a
+worker run it.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from multitude.integrations.hermes.task_queue import TaskQueue  # noqa: E402
+from multitude.integrations.hermes.tasks import (  # noqa: E402
+    APPROVAL_REQUIRED_SKILLS,
+    TaskContractError,
+    TaskState,
+    assert_transition,
+    new_task_request,
+    task_id_for,
+)
+from multitude.pcm.policy import Policy  # noqa: E402
+
+SCOPE = {"project": "AI26", "dataset": "posts"}
+
+
+def request(skill: str, **overrides):
+    payload = {"target": "db.health"}
+    values = {
+        "skill": skill,
+        "project_id": "AI26",
+        "requested_by": "did:pcm:producer",
+        "payload": payload,
+        "task_id": task_id_for(skill=skill, project_id="AI26", payload=payload,
+                               requested_by="did:pcm:producer"),
+    }
+    values.update(overrides)
+    return new_task_request(**values)
+
+
+def test_a_high_impact_skill_must_declare_that_it_needs_approval() -> None:
+    for skill in sorted(APPROVAL_REQUIRED_SKILLS):
+        with pytest.raises(TaskContractError, match="requires_approval=True"):
+            request(skill)
+
+
+def test_declaring_approval_is_accepted_and_recorded() -> None:
+    for skill in sorted(APPROVAL_REQUIRED_SKILLS):
+        task = request(skill, requires_approval=True)
+        assert task.requires_approval is True
+        assert task.skill == skill
+
+
+def test_an_ordinary_skill_is_not_forced_through_approval() -> None:
+    assert request("rag").requires_approval is False
+
+
+def test_an_approval_state_cannot_be_skipped_by_a_transition() -> None:
+    assert_transition(TaskState.QUEUED, TaskState.AWAITING_APPROVAL)
+    assert_transition(TaskState.AWAITING_APPROVAL, TaskState.QUEUED)
+    with pytest.raises(TaskContractError):
+        assert_transition(TaskState.AWAITING_APPROVAL, TaskState.CLAIMED)
+    with pytest.raises(TaskContractError):
+        assert_transition(TaskState.AWAITING_APPROVAL, TaskState.DONE)
+
+
+def policy_for(*, approvers: tuple[str, ...], workers: tuple[str, ...]) -> Policy:
+    policy = Policy()
+    policy.allow("task.submit", "AI26/posts", authors=("human", *workers))
+    policy.allow("task.read", "AI26/posts", authors=("human", *workers))
+    policy.allow("task.worker", "coordination", authors=workers)
+    policy.allow("task.claim", "AI26/posts", authors=workers)
+    policy.allow("task.execute.*", "AI26/posts", authors=workers)
+    if approvers:
+        policy.allow("task.approve", "AI26/posts", authors=approvers)
+    return policy
+
+
+def queue_with(policy: Policy, tmp_path: Path) -> TaskQueue:
+    queue = TaskQueue(tmp_path / "queue.db", policy, clock=lambda: 1000.0)
+    for worker in ("w1",):
+        queue.heartbeat(worker)
+    return queue
+
+
+def test_a_high_impact_task_waits_and_a_worker_cannot_claim_it(tmp_path: Path) -> None:
+    queue = queue_with(policy_for(approvers=("human",), workers=("w1",)), tmp_path)
+    task = queue.submit("human", **SCOPE, kind="maintenance", payload_ref="ref:inspect",
+                        request_key="maint-1")
+    assert queue.status("human", task_id=task)["state"] == "awaiting_approval"
+    assert queue.claim("w1", **SCOPE, kinds=["maintenance"], lease_seconds=30) is None
+    # Still pending after a worker tried: nothing silently proceeded.
+    assert queue.status("human", task_id=task)["state"] == "awaiting_approval"
+
+
+def test_approval_requires_the_grant_and_an_agent_did_has_none(tmp_path: Path) -> None:
+    policy = policy_for(approvers=("human",), workers=("w1",))
+    queue = queue_with(policy, tmp_path)
+    task = queue.submit("human", **SCOPE, kind="maintenance", payload_ref="ref:inspect",
+                        request_key="maint-2")
+    with pytest.raises(PermissionError):
+        queue.approve("w1", task_id=task)
+    assert queue.status("human", task_id=task)["state"] == "awaiting_approval"
+
+
+def test_a_human_approval_releases_the_task_and_is_in_the_event_log(tmp_path: Path) -> None:
+    queue = queue_with(policy_for(approvers=("human",), workers=("w1",)), tmp_path)
+    task = queue.submit("human", **SCOPE, kind="maintenance", payload_ref="ref:inspect",
+                        request_key="maint-3")
+    queue.approve("human", task_id=task)
+    claimed = queue.claim("w1", **SCOPE, kinds=["maintenance"], lease_seconds=30)
+    assert claimed is not None and claimed["id"] == task
+    states = [event["state"] for event in queue.events("human", **SCOPE)]
+    assert states == ["awaiting_approval", "approved", "claimed"]
+
+
+def test_only_a_waiting_task_can_be_approved(tmp_path: Path) -> None:
+    queue = queue_with(policy_for(approvers=("human",), workers=("w1",)), tmp_path)
+    queued = queue.submit("human", **SCOPE, kind="lookup", payload_ref="ref:count",
+                          request_key="plain-1")
+    with pytest.raises(ValueError, match="not awaiting approval"):
+        queue.approve("human", task_id=queued)
+
+
+def test_a_flag_on_an_ordinary_skill_also_holds_the_task(tmp_path: Path) -> None:
+    """A producer may demand approval for anything; the queue honours it rather than guessing."""
+    queue = queue_with(policy_for(approvers=("human",), workers=("w1",)), tmp_path)
+    task = queue.submit("human", **SCOPE, kind="lookup", payload_ref="ref:count",
+                        request_key="held-1", requires_approval=True)
+    assert queue.status("human", task_id=task)["state"] == "awaiting_approval"
+    assert queue.claim("w1", **SCOPE, kinds=["lookup"], lease_seconds=30) is None

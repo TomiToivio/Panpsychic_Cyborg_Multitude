@@ -10,7 +10,7 @@ from multitude.pcm.identity import private_key_from_identity
 
 OPERATIONS = frozenset({
     "submit", "heartbeat", "claim", "finish", "status", "events",
-    "cache_get", "cache_put", "renew", "defer",
+    "cache_get", "cache_put", "renew", "defer", "approve",
 })
 
 

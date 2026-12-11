@@ -17,7 +17,7 @@ from multitude.pcm.policy import Policy
 
 #: The queue does not own the vocabulary (#100): skills, routes and the retry budget come from the
 #: contract module, so a task type cannot exist on one side and be unknown on the other.
-from .tasks import MAX_ATTEMPTS, SKILL_ROUTES as ROUTES  # noqa: E402
+from .tasks import APPROVAL_REQUIRED_SKILLS, MAX_ATTEMPTS, SKILL_ROUTES as ROUTES  # noqa: E402
 
 
 class TaskQueue:
@@ -79,10 +79,14 @@ class TaskQueue:
                    (task, actor, state, self.clock()))
 
     def submit(self, actor, *, project, dataset, kind, payload_ref, request_key,
-               parent=None, priority=0, cache_revision=None, query_fingerprint=None):
+               parent=None, priority=0, cache_revision=None, query_fingerprint=None,
+               requires_approval=False):
         self.authorize(actor, "submit", project, dataset)
         if kind not in ROUTES or not payload_ref or not request_key:
             raise ValueError("known kind, payload reference and request key required")
+        # Fail closed on high-impact skills: a maintenance task waits for a human even if the caller
+        # forgot the flag, and an approval state is never claimable (unlike 'queued').
+        state = "awaiting_approval" if requires_approval or kind in APPROVAL_REQUIRED_SKILLS else "queued"
         cache_key = None
         if cache_revision is not None or query_fingerprint is not None:
             if kind not in {"lookup", "rag"} or not cache_revision or not query_fingerprint:
@@ -114,11 +118,11 @@ class TaskQueue:
                     raise ValueError("delegation depth exceeded")
             task = uuid.uuid4().hex
             db.execute("""INSERT INTO tasks
-                (id,actor,project,dataset,kind,payload,request_key,parent,depth,priority,created)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (id,actor,project,dataset,kind,payload,request_key,parent,depth,priority,created,state)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (task, actor, project, dataset, kind, payload_ref, request_key,
-                 parent, depth, priority, self.clock()))
-            self.event(db, task, actor, "queued")
+                 parent, depth, priority, self.clock(), state))
+            self.event(db, task, actor, state)
             if cache_key:
                 db.execute("INSERT INTO task_cache VALUES(?,?)", (task, cache_key))
                 cached = db.execute("SELECT result FROM cache WHERE key=? AND expiry>?",
@@ -179,6 +183,23 @@ class TaskQueue:
                 attempts=attempts+1 WHERE id=?""", (actor, token, now + lease_seconds, row["id"]))
             self.event(db, row["id"], actor, "claimed")
             return dict(db.execute("SELECT * FROM tasks WHERE id=?", (row["id"],)).fetchone())
+
+    def approve(self, actor, *, task_id):
+        """Release one task that is waiting for a human decision.
+
+        The grant is the whole gate: `task.approve` in the local policy, held by human identities only.
+        An agent DID is refused by the policy layer before this body runs, and a task that is not waiting
+        for approval cannot be "approved" into existence.
+        """
+        with self.transaction() as db:
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if not row:
+                raise PermissionError("unknown task")
+            self.authorize(actor, "approve", row["project"], row["dataset"])
+            if row["state"] != "awaiting_approval":
+                raise ValueError(f"task is not awaiting approval: {row['state']}")
+            db.execute("UPDATE tasks SET state='queued' WHERE id=?", (task_id,))
+            self.event(db, task_id, actor, "approved")
 
     def defer(self, actor, *, task_id, lease):
         """Yield a parent so even a single worker can run its children."""

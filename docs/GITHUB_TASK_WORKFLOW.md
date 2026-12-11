@@ -108,6 +108,8 @@ Telegram may notify, route and ask for approval. It may not hold state:
 ## 8. What this workflow does not do
 
 It does not make GitHub a queue. Tasks here are human-readable and human-claimed; the durable, signed task
-queue is the PCM envelope contract in `src/multitude/integrations/hermes/tasks.py`, and per
-`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md` that queue does not exist yet. Do not describe these repositories as
-an operational distributed platform because this file exists.
+queue is the PCM envelope contract in `src/multitude/integrations/hermes/tasks.py` and the SQLite-backed
+queue in `task_queue.py` — a tested prototype with atomic claims, leases, presence, retries, dead letters
+and a human-approval gate. Live pipeline wiring and deployment are unverified; per
+`docs/PCM_LACLAUGPT_AGENT_PLATFORM.md`, do not describe these repositories as an operational distributed
+platform because this file exists.
