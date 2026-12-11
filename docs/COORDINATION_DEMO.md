@@ -24,7 +24,9 @@ Exit status is non-zero if any scenario fails, and `tests/test_coordination_demo
 [7] OK   secret redaction: payloads carrying credential-shaped fields are refused by the task contract (tests/test_issue_100_task_contract.py::test_a_secret_shaped_payload_is_refused)
 [8] OK   scoped tools: authorized query returned 2 of 97 (revision rev-1, untrusted_source_material); stranger refused: True; 2 audit records, query text leaked: False
          the tools carry no project/dataset parameter: the scope is bound at construction
-[9] OK   audit trail: 13 events for the human's scope: queued → claimed → deferred → completed
+[9] OK   human approval gate: maintenance task 770cbbef submitted awaiting_approval; a worker's claim returned None; agent approval refused: True; still awaiting_approval after the refusal; after human approval claimed: True
+         an approval state is not 'queued': no worker can claim it, so nothing proceeds silently
+[10] OK   audit trail: 17 events for the human's scope: queued → claimed → deferred → completed → awaiting_approval → approved
 
 all scenarios passed
 ```
@@ -47,7 +49,9 @@ all scenarios passed
 
 **8. Scoped tools.** The analysis worker's DID holds `evidence.query` on `AI26/posts` and gets two of ninety-seven matching records, marked `truncated` and `untrusted_source_material`. A stranger with the same tool object is refused, and both calls are audited by parameter *hash* — the query text never enters the audit trail. The scope is bound when the tools are constructed, so there is no argument through which to widen it.
 
-**9. Audit trail.** The event stream for the human's scope shows `queued → claimed → deferred → completed`. The audit trail is data, so a dashboard can render it without trusting a worker's self-report.
+**9. Human approval gate.** A `maintenance` task is submitted without the approval flag and still lands in `awaiting_approval`: the contract requires the declaration, and the queue holds high-impact skills anyway. A worker's `claim` returns nothing, an agent DID's `approve` is refused by the policy layer (it holds no `task.approve` grant), the task is still `awaiting_approval` afterwards, and only the human's approval makes it claimable. This is the Cooperation Bench negative case (arXiv:2612.15271, preprint): missing human approval leaves the work pending instead of silently proceeding — and "pending" is a state a dashboard can show.
+
+**10. Audit trail.** The event stream for the human's scope shows `queued → claimed → deferred → completed → awaiting_approval → approved`. The audit trail is data, so a dashboard can render it without trusting a worker's self-report.
 
 ## What is deliberately not claimed
 

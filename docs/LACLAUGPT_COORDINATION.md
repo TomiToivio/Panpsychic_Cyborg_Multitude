@@ -71,7 +71,7 @@ callable, and each tool receives exactly the task's project/dataset.
 | daily_summary | dated discourse report with sources, uncertainty and coverage |
 | ethnography / fetch_data | collect authorized public evidence, return ingestion receipt |
 | chat / research | synthesize evidence, delegate if missing, distinguish speculation |
-| maintenance | inspect and propose; separate approval for destructive actions |
+| maintenance | inspect and propose; the task is held in `awaiting_approval` until a human approves it |
 
 Complex skills use Hermes and deepseek-v4.1-flash:cloud. Registered handlers
 are required; no unrestricted tool access or automatic cloud disclosure.
@@ -85,7 +85,8 @@ A deployment must update the revision when the index or access changes.
     python tools/coordination_demo.py
 
 Tests exercise the signed transport, authorization, contention, lease recovery,
-single-worker delegation and cache isolation. The demo runs those scenarios as
+single-worker delegation, cache isolation and the human approval gate. The demo
+runs those scenarios as
 one readable transcript and exits non-zero if any of them stops being true; its
 output is recorded in [COORDINATION_DEMO.md](COORDINATION_DEMO.md), which also
 states what it does not exercise (Zenoh, live models, pipeline endpoints,

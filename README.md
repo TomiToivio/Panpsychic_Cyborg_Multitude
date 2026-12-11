@@ -21,7 +21,7 @@ Prefer the cheapest adequate execution path: Python → LlamaIndex with graph/ve
 
 Public agent integration code and reusable skills belong here; private operational configuration belongs in [LaclauGPT-Private](https://github.com/TomiToivio/LaclauGPT-Private), with credentials injected securely at runtime, never committed in plaintext. The empirical methodology and pipelines remain in their respective LaclauGPT repositories. Speculative PCM ontology is not a requirement for using LaclauGPT or for interpreting its empirical results.
 
-This is an experimental, opt-in architectural direction, not a claim that the full coordination system is already deployed. What has actually been run — zero-worker deferral, atomic claims, single-worker delegation, lease recovery, cache isolation — is recorded as a transcript in [docs/COORDINATION_DEMO.md](docs/COORDINATION_DEMO.md).
+This is an experimental, opt-in architectural direction, not a claim that the full coordination system is already deployed. What has actually been run — zero-worker deferral, atomic claims, single-worker delegation, lease recovery, cache isolation, and a human-approval gate that leaves high-impact tasks pending until a human releases them — is recorded as a transcript in [docs/COORDINATION_DEMO.md](docs/COORDINATION_DEMO.md).
 
 ## What kind of project is this?
 
