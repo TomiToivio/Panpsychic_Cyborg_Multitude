@@ -39,7 +39,8 @@ class TaskQueue:
                 priority INTEGER NOT NULL, created REAL NOT NULL,
                 state TEXT NOT NULL DEFAULT 'queued', worker TEXT, lease TEXT,
                 expiry REAL, attempts INTEGER NOT NULL DEFAULT 0,
-                result TEXT, UNIQUE(actor, project, dataset, request_key)
+                result TEXT, model TEXT, requested_model TEXT,
+                UNIQUE(actor, project, dataset, request_key)
             );
             CREATE TABLE IF NOT EXISTS workers (
                 actor TEXT PRIMARY KEY, expiry REAL NOT NULL
@@ -55,6 +56,13 @@ class TaskQueue:
                 key TEXT PRIMARY KEY, result TEXT NOT NULL, expiry REAL NOT NULL
             );
             """)
+            # Schematic migration for databases created before the provenance columns (#100):
+            # the recorded model says what ran, the requested model says what was asked for.
+            columns = {row[1] for row in db.execute("PRAGMA table_info(tasks)")}
+            if "model" not in columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN model TEXT")
+            if "requested_model" not in columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN requested_model TEXT")
 
     @contextmanager
     def transaction(self):
@@ -254,7 +262,8 @@ class TaskQueue:
                 raise PermissionError("stale or foreign lease")
             db.execute("UPDATE tasks SET expiry=? WHERE id=?", (self.clock() + lease_seconds, task_id))
 
-    def finish(self, actor, *, task_id, lease, result_ref=None, retry=False):
+    def finish(self, actor, *, task_id, lease, result_ref=None, retry=False,
+               model=None, requested=None):
         with self.transaction() as db:
             row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
             if not row:
@@ -275,8 +284,8 @@ class TaskQueue:
                 state = "dead_letter"
             else:
                 state = "failed"
-            db.execute("UPDATE tasks SET state=?,result=?,lease=NULL,expiry=NULL WHERE id=?",
-                       (state, result_ref, task_id))
+            db.execute("UPDATE tasks SET state=?,result=?,model=?,requested_model=?,lease=NULL,expiry=NULL WHERE id=?",
+                       (state, result_ref, model, requested, task_id))
             self.event(db, task_id, actor, state)
             if state == "completed":
                 cached = db.execute("SELECT key FROM task_cache WHERE task=?", (task_id,)).fetchone()
@@ -291,7 +300,8 @@ class TaskQueue:
             if not row:
                 raise PermissionError("unknown task")
             self.authorize(actor, "read", row["project"], row["dataset"])
-            return {k: row[k] for k in ("id", "state", "kind", "worker", "result", "attempts", "parent")}
+            return {k: row[k] for k in ("id", "state", "kind", "worker", "result",
+                                        "attempts", "parent", "model", "requested_model")}
 
     def events(self, actor, *, project, dataset, after=0):
         self.authorize(actor, "read", project, dataset)

@@ -54,7 +54,8 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         if result is None:
             await client.call("defer", **lease)
         else:
-            await client.call("finish", **lease, result_ref=result)
+            await client.call("finish", **lease, result_ref=result,
+                              model=selection.model, requested=selection.requested)
     except NoModelAvailable as unavailable:
         # No capacity is not a failure: release the task instead of charging it an attempt, so a provider
         # outage cannot walk a good task into the dead-letter list (#100).
@@ -69,12 +70,22 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
     return task["id"]
 
 
-async def run_worker(client, scopes, skills, *, poll_interval=2):
-    """Run until cancelled; one job at a time, round-robin across allowed scopes."""
+async def run_worker(client, scopes, skills, *, poll_interval=2, probe=always_available):
+    """Run until cancelled; one job at a time, round-robin across allowed scopes.
+
+    A scope whose models are all unavailable must never stop the worker: the task was already released
+    back to the queue without spending an attempt, so the loop simply moves on. When capacity returns,
+    the next claim picks the task up again (#100).
+    """
     scopes = tuple(scopes)
     if not scopes or poll_interval <= 0:
         raise ValueError("worker requires scopes and positive poll interval")
     while True:
         for project, dataset in scopes:
-            await work_once(client, project, dataset, skills)
+            try:
+                await work_once(client, project, dataset, skills, probe=probe)
+            except NoModelAvailable:
+                # No capacity is a property of the moment, not of the task; release already happened
+                # inside work_once. Leave the loop alive and try the other scopes.
+                continue
         await asyncio.sleep(poll_interval)
