@@ -54,7 +54,8 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         if result is None:
             await client.call("defer", **lease)
         else:
-            await client.call("finish", **lease, result_ref=result)
+            await client.call("finish", **lease, result_ref=result,
+                              model=selection.model, requested=selection.requested)
     except NoModelAvailable as unavailable:
         # No capacity is not a failure: release the task instead of charging it an attempt, so a provider
         # outage cannot walk a good task into the dead-letter list (#100).
