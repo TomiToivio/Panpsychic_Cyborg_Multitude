@@ -16,7 +16,7 @@ def test_scheduled_submissions_over_http(tmp_path, monkeypatch, capsys):
     node_dir = tmp_path / "producer"
     producer = ensure_node_identity(str(node_dir))
     policy = Policy()
-    for action in ("task.submit", "task.read"):
+    for action in ("task.submit", "task.read", "task.cancel"):
         policy.allow(action, "AI26/posts", authors=(producer["did"],))
     queue = TaskQueue(tmp_path / "tasks.db", policy)
     transport = HttpJsonTransport(listen_host="127.0.0.1", listen_port=0)
@@ -41,6 +41,10 @@ def test_scheduled_submissions_over_http(tmp_path, monkeypatch, capsys):
             assert invoke("status", task_id)["state"] == "queued"
             ids.add(task_id)
         assert len(ids) == 2
+        cancelled = invoke("cancel", sorted(ids)[0])
+        assert cancelled["state"] == "cancelled"
+        assert invoke("status", cancelled["task_id"])["state"] == "cancelled"
+        assert invoke("cancel", cancelled["task_id"])["state"] == "cancelled"
         for role, kind in (("human", "chat"), ("visualization", "rag")):
             result = invoke("submit", "--producer", role, "--kind", kind,
                             "--request-key", role, *scope)

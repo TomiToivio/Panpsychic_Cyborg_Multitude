@@ -52,6 +52,10 @@ class PipelineClient:
             raise PermissionError("only the human producer exposes task approval")
         return await self.call("approve", task_id=task_id)
 
+    async def cancel(self, task_id):
+        """Withdraw a task that has not started; the server's task.cancel grant is authoritative."""
+        return await self.call("cancel", task_id=task_id)
+
     async def status(self, task_id):
         return await self.call("status", task_id=task_id)
 

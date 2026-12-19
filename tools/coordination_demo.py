@@ -305,14 +305,58 @@ async def run(workdir: Path, transcript: Transcript) -> None:
         await analysis.call("finish", task_id=released["id"], lease=released["lease"],
                             result_ref="ref:inspected")
 
-    # --- 10. the event stream is the audit trail ----------------------------------------
+    # --- 10. cancel a waiting task, and a dead-lettered child settles its parent ----------
+    # A queued or awaiting task can be withdrawn; a child that spends its retry budget becomes a dead
+    # letter, and must not orphan the parent that waits on it (a pool of one has no other worker to notice).
+    policy.allow("task.cancel", "AI26/posts", authors=(tomi["did"],))
+    withdrawn = await human.call(
+        "submit", **SCOPE, kind="chat", payload_ref="ref:never-mind", request_key="cancel-1"
+    )
+    after_cancel = await human.call("cancel", task_id=withdrawn)
+    after_claim = await analysis.call("claim", **SCOPE, kinds=["chat"], lease_seconds=30)
+    transcript.step(
+        10,
+        "cancel",
+        f"queued task {withdrawn[:8]} withdrawn → {after_cancel}; a worker's claim returned {after_claim}",
+        after_cancel == "cancelled" and after_claim is None,
+    )
+    settling = await human.call(
+        "submit", **SCOPE, kind="chat", payload_ref="ref:settle-parent", request_key="settle-1"
+    )
+    await analysis.call("heartbeat")
+    parent_claim = await analysis.call("claim", **SCOPE, kinds=["chat", "fetch_data"], lease_seconds=30)
+    doomed = await analysis.call(
+        "submit", **SCOPE, kind="fetch_data", payload_ref="ref:doomed", request_key="doomed-1",
+        parent=settling,
+    )
+    await analysis.call("defer", task_id=settling, lease=parent_claim["lease"])
+    claim = await analysis.call("claim", **SCOPE, kinds=["chat", "fetch_data"], lease_seconds=30)
+    for _ in range(3):
+        clock[0] += 31
+        await analysis.call("heartbeat")
+        claim = await analysis.call("claim", **SCOPE, kinds=["chat", "fetch_data"], lease_seconds=30)
+    doomed_state = await human.call("status", task_id=doomed)
+    resumed_parent = claim is not None and claim["id"] == settling
+    transcript.step(
+        11,
+        "dead-lettered child",
+        f"child {doomed[:8]} exhausted its retries → {doomed_state['state']}; "
+        f"parent {settling[:8]} claimable again: {resumed_parent}",
+        doomed_state["state"] == "dead_letter" and resumed_parent,
+    )
+    transcript.note("a dead letter will never run again; a parent waiting on it would wait forever")
+    if resumed_parent:
+        await analysis.call("finish", task_id=settling, lease=claim["lease"], result_ref="ref:partial")
+
+    # --- 12. the event stream is the audit trail ----------------------------------------
     events = await human.call("events", **SCOPE)
     states = [event["state"] for event in events]
     transcript.step(
-        10,
+        12,
         "audit trail",
         f"{len(events)} events for the human's scope: {' → '.join(dict.fromkeys(states))}",
-        "completed" in states and "claimed" in states and "approved" in states,
+        "completed" in states and "claimed" in states and "approved" in states
+        and "cancelled" in states and "dead_letter" in states,
     )
 
     await transport.stop()

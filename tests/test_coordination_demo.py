@@ -54,6 +54,9 @@ def test_the_demo_covers_the_scenarios_the_issue_names():
         "nested delegation",
         "crash and restart",
         "cache",
+        "human approval gate",
+        "cancel",
+        "dead-lettered child",
         "audit trail",
     ):
         assert scenario in text, f"the demo no longer demonstrates {scenario!r}"
