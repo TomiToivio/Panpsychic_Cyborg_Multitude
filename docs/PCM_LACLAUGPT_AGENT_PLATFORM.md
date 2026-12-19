@@ -106,6 +106,19 @@ The negative case is the point: a system that quietly proceeds when approval is 
 distinguished from one that had approval. Named from the Cooperation Bench preprint (arXiv:2612.15271,
 11 December 2026), exercised in `tests/test_issue_100_approval_gate.py` and demo scenario 9.
 
+## Cancel, and children that end badly
+
+`cancel()` withdraws a task that has not started: `queued` and `awaiting_approval` move to `cancelled`
+under the `task.cancel` grant (the deployment gives it to human identities), and the call is idempotent. A
+task held by a live lease is refused — the queue cannot interrupt a worker — but an expired lease is swept
+first, so a task whose worker died can still be withdrawn. A cancelled task keeps its request key: the
+same ask twice is still one task, not a silent re-run. Available as `pcm-task cancel <task_id>`.
+
+A child that ends as `dead_letter` or `cancelled` now settles its parent, as `failed` does. Before, both
+counted as "pending" forever: the parent waited on a child that would never run again, and on a pool of one
+there was no other worker to notice the deadlock. The parent is claimed again and decides what the child's
+ending means for its own answer. Exercised in `tests/test_issue_100_settlement.py` and demo scenarios 10–11.
+
 ## What landed, and what is still missing
 
 Landed and tested over the in-memory transport (see `docs/COORDINATION_DEMO.md` for the transcript): the task

@@ -21,6 +21,12 @@ from .redaction import assert_reference_is_safe
 from .tasks import APPROVAL_REQUIRED_SKILLS, MAX_ATTEMPTS
 from .tasks import SKILL_ROUTES as ROUTES
 
+#: Terminal child states that settle a parent (#100). A child that ended in one of these will never be
+#: claimable again, so a parent waiting on it would wait forever — and on a pool of one there is no other
+#: worker around to notice. `dead_letter` and `cancelled` settle the parent just as `failed` does: the parent
+#: resumes, sees what happened to the child, and decides.
+SETTLED_CHILD_STATES = ("completed", "failed", "dead_letter", "cancelled")
+
 
 class TaskQueue:
     def __init__(self, path: Path, policy: Policy, *, clock=time.time):
@@ -87,6 +93,18 @@ class TaskQueue:
     def event(self, db, task, actor, state):
         db.execute("INSERT INTO events(task,actor,state,ts) VALUES(?,?,?,?)",
                    (task, actor, state, self.clock()))
+
+    def _recover_expired(self, db, project, dataset):
+        """Return this scope's expired leases to the queue, or dead-letter them when the budget is spent."""
+        now = self.clock()
+        expired = db.execute("""SELECT id,worker,attempts FROM tasks
+            WHERE project=? AND dataset=? AND state='claimed' AND expiry<=?""",
+            (project, dataset, now)).fetchall()
+        for row in expired:
+            state = "dead_letter" if row["attempts"] >= MAX_ATTEMPTS else "queued"
+            db.execute("UPDATE tasks SET state=?,worker=NULL,lease=NULL,expiry=NULL WHERE id=?",
+                       (state, row["id"]))
+            self.event(db, row["id"], row["worker"], state)
 
     def submit(self, actor, *, project, dataset, kind, payload_ref, request_key,
                parent=None, priority=0, cache_revision=None, query_fingerprint=None,
@@ -169,14 +187,7 @@ class TaskQueue:
             if not db.execute("SELECT 1 FROM workers WHERE actor=? AND expiry>?",
                               (actor, now)).fetchone():
                 raise PermissionError("worker heartbeat required")
-            expired = db.execute("""SELECT id,worker,attempts FROM tasks
-                WHERE project=? AND dataset=? AND state='claimed' AND expiry<=?""",
-                (project, dataset, now)).fetchall()
-            for row in expired:
-                state = "dead_letter" if row["attempts"] >= MAX_ATTEMPTS else "queued"
-                db.execute("UPDATE tasks SET state=?,worker=NULL,lease=NULL,expiry=NULL WHERE id=?",
-                           (state, row["id"]))
-                self.event(db, row["id"], row["worker"], state)
+            self._recover_expired(db, project, dataset)
             # One task per worker; workers yield by completing a step before claiming a subtask.
             if db.execute("SELECT 1 FROM tasks WHERE worker=? AND state='claimed' AND expiry>?",
                           (actor, now)).fetchone():
@@ -186,11 +197,13 @@ class TaskQueue:
             if not kinds:
                 return None
             placeholders = ",".join("?" for _ in kinds)
+            settled = ",".join("?" for _ in SETTLED_CHILD_STATES)
             row = db.execute(f"""SELECT * FROM tasks WHERE state='queued' AND project=?
                 AND dataset=? AND kind IN ({placeholders})
                 AND NOT EXISTS (SELECT 1 FROM tasks AS child WHERE child.parent=tasks.id
-                    AND child.state NOT IN ('completed','failed','dead_letter'))
-                ORDER BY priority DESC,created,id LIMIT 1""", (project, dataset, *kinds)).fetchone()
+                    AND child.state NOT IN ({settled}))
+                ORDER BY priority DESC,created,id LIMIT 1""",
+                (project, dataset, *kinds, *SETTLED_CHILD_STATES)).fetchone()
             if not row:
                 return None
             token = uuid.uuid4().hex
@@ -215,6 +228,31 @@ class TaskQueue:
                 raise ValueError(f"task is not awaiting approval: {row['state']}")
             db.execute("UPDATE tasks SET state='queued' WHERE id=?", (task_id,))
             self.event(db, task_id, actor, "approved")
+
+    def cancel(self, actor, *, task_id):
+        """Withdraw a task that has not started running (#100).
+
+        `queued` and `awaiting_approval` may be cancelled. A claimed task is held by a live lease and the queue
+        cannot interrupt the worker, so it is refused rather than silently orphaned; an expired lease is swept
+        first (the same recovery `claim` runs), because a task whose worker died is not running. Cancelling an
+        already cancelled task is a no-op, so the call is safe to repeat.
+        """
+        with self.transaction() as db:
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if not row:
+                raise PermissionError("unknown task")
+            self.authorize(actor, "cancel", row["project"], row["dataset"])
+            self._recover_expired(db, row["project"], row["dataset"])
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if row["state"] == "cancelled":
+                return "cancelled"
+            if row["state"] == "claimed":
+                raise ValueError("task is running under a lease and cannot be cancelled")
+            if row["state"] not in ("queued", "awaiting_approval"):
+                raise ValueError(f"task cannot be cancelled: {row['state']}")
+            db.execute("UPDATE tasks SET state='cancelled' WHERE id=?", (task_id,))
+            self.event(db, task_id, actor, "cancelled")
+            return "cancelled"
 
     def release(self, actor, *, task_id, lease, reason=""):
         """Give a claimed task back without spending an attempt (#100).
@@ -245,7 +283,9 @@ class TaskQueue:
             self.authorize(actor, "execute." + row["kind"], row["project"], row["dataset"])
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
-            if not db.execute("SELECT 1 FROM tasks WHERE parent=? AND state NOT IN ('completed','failed','dead_letter')", (task_id,)).fetchone():
+            settled = ",".join("?" for _ in SETTLED_CHILD_STATES)
+            if not db.execute(f"SELECT 1 FROM tasks WHERE parent=? AND state NOT IN ({settled})",
+                              (task_id, *SETTLED_CHILD_STATES)).fetchone():
                 raise ValueError("no pending child")
             db.execute("UPDATE tasks SET state='queued',worker=NULL,lease=NULL,expiry=NULL,attempts=attempts-1 WHERE id=?", (task_id,))
             self.event(db, task_id, actor, "deferred")

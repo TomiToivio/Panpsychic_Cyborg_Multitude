@@ -22,6 +22,9 @@ async def request(args):
     try:
         if args.command == "status":
             return await rpc.call("status", task_id=args.task_id)
+        if args.command == "cancel":
+            state = await rpc.call("cancel", task_id=args.task_id)
+            return {"task_id": args.task_id, "state": state}
         if args.command == "daily":
             producer = DAILY_JOBS[args.kind]
             key = f"{args.kind}/{args.day.isoformat()}"
@@ -52,5 +55,8 @@ def main(argv=None):
         command.add_argument("--dataset", required=True)
         command.add_argument("--payload-ref", required=True)
     commands.add_parser("status").add_argument("task_id")
+    commands.add_parser(
+        "cancel", help="Withdraw a queued or awaiting-approval task"
+    ).add_argument("task_id")
     args = parser.parse_args(argv)
     print(json.dumps(asyncio.run(request(args))))
