@@ -2,11 +2,21 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Awaitable, Callable
 
-from multitude.integrations.hermes.model_routes import NoModelAvailable, always_available, select_model
+from multitude.integrations.hermes.model_routes import (
+    NoModelAvailable,
+    always_available,
+    select_model,
+)
+
+
+class _CapacityLoss(NoModelAvailable):
+    def __init__(self, kind, message):
+        super().__init__(message)
+        self.kind = kind
 
 
 @dataclass(frozen=True)
@@ -16,13 +26,15 @@ class Skill:
 
 
 async def work_once(client, project, dataset, skills: dict[str, Skill], *, heartbeat_interval=20,
-                   probe=always_available):
+                   probe=always_available, readiness=None):
     """Execute one available task; handlers return only opaque result references.
 
     A handler that schedules children can return None to yield the parent.
     No generic shell or database access is exposed; private tool credentials
     and actual payload resolution belong to the deployment.
     """
+    if readiness is not None and probe is not always_available:
+        raise ValueError("use either readiness or probe")
     if not 0 < heartbeat_interval < 60:
         raise ValueError("heartbeat interval must be less than worker TTL")
     await client.call("heartbeat")
@@ -31,7 +43,15 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         return None
     lease = {"task_id": task["id"], "lease": task["lease"]}
     try:
-        selection = select_model(task["kind"], probe)
+        if readiness is None:
+            selection = select_model(task["kind"], probe)
+        else:
+            try:
+                selection = await asyncio.wait_for(
+                    asyncio.to_thread(readiness.select, project, dataset, task["kind"]), 25
+                )
+            except TimeoutError:
+                raise NoModelAvailable("readiness check timed out") from None
         model = selection.model
         async def keep_lease():
             while True:
@@ -61,7 +81,7 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         # outage cannot walk a good task into the dead-letter list (#100).
         with suppress(Exception):
             await client.call("release", **lease, reason="no_model")
-        raise NoModelAvailable(str(unavailable)) from None
+        raise _CapacityLoss(task["kind"], str(unavailable)) from None
     except Exception:
         # A lost lease must not mask the original failure.
         with suppress(Exception):
@@ -70,17 +90,21 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
     return task["id"]
 
 
-async def run_worker(client, scopes, skills, *, poll_interval=2, probe=always_available):
+async def run_worker(client, scopes, skills, *, poll_interval=2, probe=always_available, readiness=None):
     """Run until cancelled; one job at a time, round-robin across allowed scopes."""
     scopes = tuple(scopes)
     if not scopes or poll_interval <= 0:
         raise ValueError("worker requires scopes and positive poll interval")
     while True:
         for project, dataset in scopes:
-            try:
-                await work_once(client, project, dataset, skills, probe=probe)
-            except NoModelAvailable:
-                # Capacity loss is not task failure. work_once releases the claim;
-                # the next scope can still run and this scope can retry on a later pass.
-                continue
+            # A released high-priority task would otherwise win every poll.
+            # Skip only its skill for this pass, preserving the queue's ordering.
+            eligible = dict(skills)
+            while eligible:
+                try:
+                    await work_once(client, project, dataset, eligible, probe=probe,
+                                    readiness=readiness)
+                    break
+                except _CapacityLoss as unavailable:
+                    del eligible[unavailable.kind]
         await asyncio.sleep(poll_interval)

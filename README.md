@@ -12,6 +12,13 @@ decisions, no owner.**
 
 The operational integration is tracked in [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100). PCM extends its existing [Hermes integration](src/multitude/integrations/hermes) into reusable distributed coordination infrastructure for human and agent messages, task queues, shared skills, and up to three online Hermes workers (including zero-worker deferral or fallback).
 
+The [synthetic pilot](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md#synthetic-pilot-and-provider-checks) exercises signed dashboard and human requests, evidence collection, analysis and daily job submissions. Real pipelines and a three-node deployment remain unverified.
+
+Collaboratively edited by Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT + Language + Internet.
+
+AI (愛) - Don't Collapse The Wave Function!
+
+
 - [Data-Collection](https://github.com/TomiToivio/LaclauGPT-Data-Collection): daily digital ethnography and missing-data requests.
 - [Data-Analysis](https://github.com/TomiToivio/LaclauGPT-Data-Analysis): analysis, scheduled discourse summaries and research tasks.
 - [Data-Visualization](https://github.com/TomiToivio/LaclauGPT-Data-Visualization): dashboard chat, RAG and requests for additional evidence.

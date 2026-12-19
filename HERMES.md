@@ -49,6 +49,13 @@ driven over an in-memory transport; live pipeline wiring, database/LlamaIndex ad
 multi-node run are **unverified**. Nothing here implies scheduler, deployment or permission changes.
 See [docs/PCM_LACLAUGPT_AGENT_PLATFORM.md](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md) for the layer-by-layer state.
 
+For model-backed workers, configure [scoped readiness checks](docs/PCM_LACLAUGPT_AGENT_PLATFORM.md#synthetic-pilot-and-provider-checks) explicitly. The default probe assumes availability for compatibility. Check the original and fallback routes independently. Inspect child status on resume and report missing evidence when a child fails or exhausts retries.
+
+Collaboratively edited by Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT + Language + Internet.
+
+AI (愛) - Don't Collapse The Wave Function!
+
+
 Speculative PCM theory (panpsychism, consciousness research) is not part of this integration and is never
 mixed into LaclauGPT's empirical results.
 

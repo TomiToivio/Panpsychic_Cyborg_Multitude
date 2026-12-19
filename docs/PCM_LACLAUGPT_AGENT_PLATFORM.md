@@ -17,7 +17,7 @@ adds, and what is honestly still missing. It is the inspection half of #100's fi
 | **Task contract** | `src/multitude/integrations/hermes/tasks.py` | working (tested) |
 | Durable queue, claims, leases, presence | `task_queue.py` | prototype (tested); live deployment pending |
 | Human approval gate | `task_queue.approve()` + `APPROVAL_REQUIRED_SKILLS` | prototype (tested); deployed approver identity pending |
-| Cost-aware routing, 24-hour cache | `task_queue.py` | fixed routes and automatic opt-in read-only cache; model fallback pending |
+| Cost-aware routing, 24-hour cache | `task_queue.py` | declared fallbacks, optional scoped Ollama preflight and opt-in read-only cache |
 | Scoped database tools and per-task skills | `task_skills.py` / `laclau_tools.py` | **partial**: versioned registry and task-bound tools; live database/LlamaIndex adapters still deployment work |
 | Pipeline clients (DV / DA / DC) | `pipeline_client.py` | reusable signed client; live wiring pending |
 
@@ -116,7 +116,7 @@ the human approval gate; scoped tools; versioned per-task skills; reusable produ
 Still missing, in dependency order:
 
 1. Live database and LlamaIndex adapters behind `ScopedTools` — deployment-owned, not part of the public repo.
-2. Model-backed skill handlers and automatic model fallback in the router.
+2. Model-backed skill handlers and live verification of each permitted route.
 3. Live pipeline submission from Data-Collection, Data-Analysis and Data-Visualization, verified against
    their real endpoints under a separate authorization.
 4. A deployed three-node run over the Zenoh transport, with real approver identities.
@@ -145,3 +145,43 @@ to callers.
 
 
 LaclauGPT
+
+## Synthetic pilot and provider checks
+
+Run `python -m pytest -q tests/test_issue_100_pilot.py tests/test_issue_100_readiness.py tests/test_issue_100_worker_recovery.py`.
+The pilot uses signed in-memory RPCs, temporary identities, a SQLite queue, synthetic evidence and three worker roles.
+A dashboard or human question yields twice while the field worker collects evidence and the reader analyzes it.
+The test follows the answer back to its source. It also submits the same daily collection and summary keys twice.
+It installs no schedule. Roles here make the handoffs observable. Any worker with the required grants and skills can serve them.
+
+For a separately authorized deployment, inject an operator-owned configuration into the worker process.
+This example permits one synthetic local route on a trusted Ollama instance.
+
+```python
+from multitude.integrations.hermes.ollama_readiness import OllamaReadiness
+from multitude.integrations.hermes.task_worker import run_worker
+
+check = OllamaReadiness(
+    grants=frozenset({("demo", "public", "rag", "gemma4:e4b")}),
+    tool_skills=frozenset({"rag"}),
+)
+await run_worker(client, [("demo", "public")], skills, readiness=check)
+```
+
+The check sends fixed synthetic prompts to the loopback [Ollama chat API](https://docs.ollama.com/api/chat)
+before each model-backed execution. It verifies the returned model name and a JSON readiness flag.
+Tool skills also need a valid dummy function request. No returned function runs. These calls cost capacity.
+A local daemon can forward requests to a cloud provider. Verify the daemon configuration and data permissions
+before granting each exact route, including fallbacks. Keep grants and endpoint settings private.
+Only an authenticated operator may configure them. The handler must enforce the same data restrictions
+and use the selected route. Queue provenance records the worker's selection, without attesting to provider execution.
+
+Missing grants, incompatible replies and outages leave the task queued if no allowed fallback works.
+Check the scoped event log for `released:no_model` and confirm model names and tool support.
+Other eligible skills in that scope can still run. A failed or dead-letter child releases the waiting parent
+to inspect the failure. Never treat a terminal child state alone as successful collection.
+
+
+Collaboratively edited by Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT + Language + Internet.
+
+AI (愛) - Don't Collapse The Wave Function!
