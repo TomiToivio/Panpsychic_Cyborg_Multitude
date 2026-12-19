@@ -8,6 +8,8 @@ import asyncio
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from multitude.integrations.hermes.task_protocol import TaskClient, TaskServer
@@ -18,7 +20,8 @@ from multitude.pcm.policy import Policy
 from multitude.pcm.transport import InMemoryTransport
 
 
-def test_continuous_worker_survives_capacity_loss_and_recovers(tmp_path: Path) -> None:
+@pytest.mark.parametrize("lookup_scope", ["PCM/fixture", "AI26/posts"])
+def test_continuous_worker_survives_capacity_loss_and_recovers(tmp_path: Path, lookup_scope) -> None:
     async def scenario() -> None:
         identities = {name: ensure_node_identity(str(tmp_path / name))
                       for name in ("server", "producer", "worker")}
@@ -31,7 +34,7 @@ def test_continuous_worker_survives_capacity_loss_and_recovers(tmp_path: Path) -
             policy.allow("task.claim", scope, authors=(worker_did,))
         policy.allow("task.worker", "coordination", authors=(worker_did,))
         policy.allow("task.execute.rag", "AI26/posts", authors=(worker_did,))
-        policy.allow("task.execute.lookup", "PCM/fixture", authors=(worker_did,))
+        policy.allow("task.execute.lookup", lookup_scope, authors=(worker_did,))
 
         queue = TaskQueue(tmp_path / "queue.db", policy)
         transport = InMemoryTransport()
@@ -46,10 +49,10 @@ def test_continuous_worker_survives_capacity_loss_and_recovers(tmp_path: Path) -
             worker = client("worker")
             unavailable = await producer.call(
                 "submit", project="AI26", dataset="posts", kind="rag",
-                payload_ref="ref:synthetic-rag", request_key="rag-first",
+                payload_ref="ref:synthetic-rag", request_key="rag-first", priority=3,
             )
             deterministic = await producer.call(
-                "submit", project="PCM", dataset="fixture", kind="lookup",
+                "submit", project=lookup_scope.split("/")[0], dataset=lookup_scope.split("/")[1], kind="lookup",
                 payload_ref="ref:synthetic-count", request_key="lookup-second",
             )
             capacity = {"available": False}

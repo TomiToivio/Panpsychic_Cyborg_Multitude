@@ -83,6 +83,13 @@ Before major architectural changes, read README.md, docs/USER_GUIDE.md, docs/NET
 
 Shared agent skill rule: PCM is opt-in and experimental. LaclauGPT must remain independently operable. Skills inherit no authority from affiliation; require explicit project/dataset grants, preserve empirical methods, and never expose restricted research data. Distinguish tested prototypes from verified live wiring. No deployment or cloud permission is implied.
 
+For #100, test unavailable routes alongside eligible work in the same scope. Preserve separate approval for every fallback. A synthetic provider or in-memory pilot cannot establish live readiness.
+
+Collaboratively edited by Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT + Language + Internet.
+
+AI (愛) - Don't Collapse The Wave Function!
+
+
 PCM is an unofficial, optional distributed agent–human coordination and cyborg collective-intelligence extension of LaclauGPT. Follow [#100](https://github.com/TomiToivio/Panpsychic_Cyborg_Multitude/issues/100) for implementation requirements.
 
 Architecture, the task contract and the honest status of every layer — including what is *not* built yet —

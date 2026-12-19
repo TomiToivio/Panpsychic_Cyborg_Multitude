@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import time
 import uuid
-import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -17,8 +17,9 @@ from multitude.pcm.policy import Policy
 
 #: The queue does not own the vocabulary (#100): skills, routes and the retry budget come from the
 #: contract module, so a task type cannot exist on one side and be unknown on the other.
-from .redaction import assert_reference_is_safe  # noqa: E402
-from .tasks import APPROVAL_REQUIRED_SKILLS, MAX_ATTEMPTS, SKILL_ROUTES as ROUTES  # noqa: E402
+from .redaction import assert_reference_is_safe
+from .tasks import APPROVAL_REQUIRED_SKILLS, MAX_ATTEMPTS
+from .tasks import SKILL_ROUTES as ROUTES
 
 
 class TaskQueue:
@@ -154,9 +155,9 @@ class TaskQueue:
         with self.transaction() as db:
             now = self.clock()
             db.execute("DELETE FROM workers WHERE expiry<=?", (now,))
-            if not db.execute("SELECT 1 FROM workers WHERE actor=?", (actor,)).fetchone():
-                if db.execute("SELECT count(*) FROM workers").fetchone()[0] >= 3:
-                    raise PermissionError("three Hermes workers already online")
+            known = db.execute("SELECT 1 FROM workers WHERE actor=?", (actor,)).fetchone()
+            if not known and db.execute("SELECT count(*) FROM workers").fetchone()[0] >= 3:
+                raise PermissionError("three Hermes workers already online")
             db.execute("INSERT OR REPLACE INTO workers VALUES(?,?)", (actor, now + ttl))
 
     def claim(self, actor, *, project, dataset, kinds, lease_seconds=120):
@@ -188,7 +189,7 @@ class TaskQueue:
             row = db.execute(f"""SELECT * FROM tasks WHERE state='queued' AND project=?
                 AND dataset=? AND kind IN ({placeholders})
                 AND NOT EXISTS (SELECT 1 FROM tasks AS child WHERE child.parent=tasks.id
-                    AND child.state NOT IN ('completed','failed'))
+                    AND child.state NOT IN ('completed','failed','dead_letter'))
                 ORDER BY priority DESC,created,id LIMIT 1""", (project, dataset, *kinds)).fetchone()
             if not row:
                 return None
@@ -227,7 +228,7 @@ class TaskQueue:
             if not row:
                 raise PermissionError("unknown task")
             self.authorize(actor, "claim", row["project"], row["dataset"])
-            if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease):
+            if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
             db.execute(
                 "UPDATE tasks SET state='queued',worker=NULL,lease=NULL,expiry=NULL,"
@@ -244,7 +245,7 @@ class TaskQueue:
             self.authorize(actor, "execute." + row["kind"], row["project"], row["dataset"])
             if (row["state"], row["worker"], row["lease"]) != ("claimed", actor, lease) or row["expiry"] <= self.clock():
                 raise PermissionError("stale or foreign lease")
-            if not db.execute("SELECT 1 FROM tasks WHERE parent=? AND state NOT IN ('completed','failed')", (task_id,)).fetchone():
+            if not db.execute("SELECT 1 FROM tasks WHERE parent=? AND state NOT IN ('completed','failed','dead_letter')", (task_id,)).fetchone():
                 raise ValueError("no pending child")
             db.execute("UPDATE tasks SET state='queued',worker=NULL,lease=NULL,expiry=NULL,attempts=attempts-1 WHERE id=?", (task_id,))
             self.event(db, task_id, actor, "deferred")
