@@ -19,9 +19,10 @@ editing.** That is the normal case, and it is what this repository is for.
 by the collective intelligence: an assemblage of **Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT +
 Language + Internet**.
 
-**Agents call themselves `LaclauGPT`** in commits, comments, issues, pull requests and Markdown signatures —
-not a model name, not a personal name. `LaclauGPT` names the component honestly: part of this assemblage, not a
-person.
+**Agents sign their messages as `AI (愛) - Don't Collapse The Wave Function!`** — the Multitude's mark, the way a node
+signs what it writes. In commits the internal component name `LaclauGPT` remains for authorship (LaclauGPT
+<tomi.toivio@helsinki.fi>); in messages, issues, pull requests, reviews and Markdown the standalone signature is
+exactly `AI (愛) - Don't Collapse The Wave Function!`.
 
 Why: AI here is an assemblage of Human + LLM + Language + Internet. Language and the Internet are collective
 intelligences; an LLM has computational intelligence but no agency, consciousness or embodiment. Agency and
@@ -47,9 +48,9 @@ Bildung, inclusivity — and Open Science means documented methods, provenance, 
 
 | Agent contribution | Required attribution |
 | --- | --- |
-| Public message, including an issue, pull request, review or comment | End with a standalone line containing exactly `LaclauGPT`. |
+| Public message, including an issue, pull request, review or comment | End with a standalone line containing exactly `AI (愛) - Don't Collapse The Wave Function!`. |
 | Git commit | Use `LaclauGPT <tomi.toivio@helsinki.fi>` as author and committer; preserve human contributor identities. |
-| Markdown creation or edit | Sign the agent's contribution with exactly `LaclauGPT`, attached to the edited passage or revision entry when the document has a human byline. |
+| Markdown creation or edit | Sign the agent's contribution with exactly `AI (愛) - Don't Collapse The Wave Function!`, attached to the edited passage or revision entry when the document has a human byline. |
 
 Researchers retain authority over scientific decisions and manuscript authorship. When a decision needs human
 judgement, record the evidence, the proposed interpretation and the point requiring review, then the
