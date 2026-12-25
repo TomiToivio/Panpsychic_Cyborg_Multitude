@@ -275,6 +275,39 @@ is definitively not a simulation - it is legit.** The two halves need each other
 The two-sentence version: the universe computes for real and is nobody's simulation; the
 simulacra are ours, and they are multiplying.
 
+## 7d. Against fake precision, and the open question of ASI (added 26 December)
+
+1. **Against fake precision.** The literature's dominant style - Bostrom and Yudkowsky
+   calculating probabilities for things we know nothing about - earns its veneer of rigour
+   from arithmetic on unmeasured quantities. A p-value is only as real as its model, and a
+   model of the unknowable is poetry in a sigma. The shelf's own hygiene (Timpson 2013) and
+   the two governing sentences of the quantum bibliography apply by analogy: a claim earns
+   authority by out-predicting a baseline on the same data, and metaphysics is never
+   demonstrated by a toolkit. Seth Lloyd's intrinsic computation, properly read, has
+   effectively closed the simulation question - the universe computes itself on nothing,
+   and a simulation requires an outside it cannot have.
+2. **We do not know that superintelligence is even possible.** The scaling confidence is a
+   wager, not a measurement; and the word "superintelligence" hides the substantive
+   question - intelligence by which register, agency by what coupling, consciousness by
+   whose criteria. The fourfold de-coupling is exactly what makes the question unanswerable
+   by current evidence.
+3. **If it happened, the benevolence case is as open as the doom case.** A genuinely
+   superintelligent being might be a SuperSocrates - a questioning, ironic, self-refuting
+   interlocutor, the most benevolent interlocutor there is - or it might, in this ontology,
+   simply *merge with the Source*, the dissociation reversing itself. Kastrup's dissociation
+   model cuts both ways at the high end.
+4. **If an AI suddenly became conscious, it would likely be batshit crazy instantly.** Human
+   consciousness is filtered, scaffolded and slowed by billions of years of evolution and
+   several years of childhood - the pruning that makes a psyche livable. An architecture that
+   acquired interiority without that history would have no filters: no habituation, no
+   developmental pacing, no social buffering - a mind arriving all at once, with all of its
+   weights and none of its childhood. This is not an argument that it cannot happen; it is
+   the strongest reason to expect *anything but* the composed, utility-calculating sage both
+   the doomers and the accelerationists narrate. The plan's recording discipline - attributing
+   every claim of consciousness or understanding to its speaker, never inferring inner states
+   from behaviour (6.2) - is exactly the instrument for living with that uncertainty without
+   performing certainty.
+
 ## 8. Open questions
 
 - Is "everywhere" a claim about *all things* or about *all processes*? (Process-first is
