@@ -245,6 +245,36 @@ precisions keep the claim honest:
 bundle of mechanisms but of partial freedoms - and the common becomes the coordination of
 freedoms rather than the administration of determined parts.
 
+## 7c. Computation, not simulation (added 26 December)
+
+**Seth Lloyd's universal quantum computing is 100% real: the universe computes itself. And it
+is definitively not a simulation - it is legit.** The two halves need each other:
+
+1. **Computation is ontological, simulation is representational.** A simulation is a
+   representation running on a substrate, with a mapping to something else. Lloyd's cosmic
+   computation sits on nothing and maps to nothing: the unitary evolution of the quantum
+   degrees of freedom *is* what the Source does - the process is not a picture of the
+   process. Faggin's version agrees at the core: the quantum level is real interiority, not
+   pixels on an outside machine, and QIP's classical symbols are the derived trace, not the
+   screen. The simulation hypothesis (Bostrom-style) quietly presupposes an outside and a
+   substrate it can never specify without absurdity; the intrinsic-computation reading does
+   not owe the world a computer.
+2. ** Hoffman's interface theory is the near-miss to keep distinct.** The evolved,
+   species-specific desktop of perception is not a *built* simulation; it is an interface, and
+   the book itself declines the simulationist reading. If the shelf's most radical reading of
+   perception can hold "not a simulation," the ontological claim can too.
+3. **The worry is thus redirected - and this is the political point.** The real question is
+   not whether we live in one but that an increasing number of humans are building more
+   "simulated reality" on top of the legit computation: generative streams, synthetic media,
+   model-produced environments, feeds that present an interface as if it were a world. This is
+   exactly what LaclauGPT's semiotic-structuralist continuum studies - the migration of
+   synthetic symbols into the real - and the Multitude's task becomes legible: keep the built
+   layers legible as *built* (attribution, provenance, §4.2's recording discipline), so that
+   the computing ground stays distinguishable from the simulacra multiplied on top of it.
+
+The two-sentence version: the universe computes for real and is nobody's simulation; the
+simulacra are ours, and they are multiplying.
+
 ## 8. Open questions
 
 - Is "everywhere" a claim about *all things* or about *all processes*? (Process-first is
