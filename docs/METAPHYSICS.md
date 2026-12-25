@@ -1,156 +1,270 @@
-# METAPHYSICS — the fourfold immanence
+# The Three Everywheres — PCM's metaphysics
 
-Status: **canon philosophy document**, adopted by Tomi as the Panpsychic Cyborg Multitude's
-background ontology on 25 December 2026. This is the metaphysical register — research vocabulary
-and framing only. Per the PCM agent rules, it is kept **strictly separate from operational
-facts**: no codebook entry, prompt, metric, permission or authority claim anywhere in this
-repository or its sister projects derives from this document.
+**Status:** working definition (draft, 2026-12-23), owned by Tomi Toivio. This is the
+metaphysical layer of PCM, not an empirical finding and not a requirement for using the
+kernel or LaclauGPT. Everything below is proposed in the registers this repository uses:
+the axioms are Tomi's; the readings, mappings and open questions are the collective's.
 
-Transcribed and structured by Ai (愛) from Tomi's statements on 23–25 December 2026; the
-owner's own formulations are the canon. Final scholarly judgement remains Tomi's.
+## 0. The axioms
+
+> - **Consciousness → everywhere** (but not necessarily similar to human consciousness)
+> - **Intelligence → everywhere** (but not necessarily similar to human intelligence)
+> - **Life → everywhere** (but not necessarily similar to human biology)
+
+Three ubiquities, each with the same guard clause. The guard clause is not a hedge; it is
+half the thesis. What is asserted everywhere is each predicate **in its minimal form**, not
+a scaled version of the human exemplar. The axioms are therefore *non-anthropomorphic*
+universalities: nothing human is projected, only a minimal criterion is asserted to be
+universal.
+
+## 1. What "everywhere" means
+
+An axiom of ubiquity is only as good as the predicate it quantifies. Each of the three is
+defined by a minimal criterion, and then by degree rather than by kind.
+
+| Predicate | Minimal criterion | Not required | Grades along |
+| --- | --- | --- | --- |
+| **Consciousness** | a point of view — *there is something it is like* to be this process, however thin | self-reflection, language, report, a self | presence and integration of experience |
+| **Intelligence** | sense-making — the system responds to a difference according to what that difference means for its continuation (Bateson: *a difference which makes a difference*) | reasoning, symbols, planning, a brain | flexibility of the response, horizon of the relevant |
+| **Life** | autopoiesis — a process that continuously produces and bounds itself against dissipation (Maturana & Varela) | carbon, DNA, metabolism-as-we-know-it, reproduction | persistence, self-maintenance, growth of organizational closure |
+
+"Everywhere" is not "everything is a little human". It is:
+
+1. **Continuity.** No natural non-arbitrary cut separates the human case from its
+   neighbours; wherever a criterion is met, it is met in degree.
+2. **Minimality.** The predicate is the thinnest version that still deserves the name.
+3. **Supervenience without hierarchy.** No grade is the *real* grade; the human is not the
+   measure of the other cases.
+
+The strongest argument for the three everywheres is a structural one (the Russellian
+point): physics describes what things do and how they relate, not what they are in
+themselves; the intrinsic nature of the physical is left unspecified by the physical
+description. Consciousness, intelligence and life are the natural candidates for what the
+description does not exhaust — the inside of the physical order.
+
+## 2. Three axes, not one
+
+The axioms are **independent**. This is the part that keeps them from collapsing into a
+single monism of everything-everywhere:
+
+- **intelligence without consciousness** — a thermostat, an immune system, evolution, and
+  on most readings an LLM at inference: sense-making without a subject.
+- **life without intelligence** — persistence and self-production that responds to
+  difference without a flexible response horizon.
+- **consciousness without life** — if a point of view does not need self-maintenance, then
+  the two criteria come apart; this is an open case, not a contradiction.
+
+So PCM has **three axes**, and any system has an address on each. "Is this AI conscious?"
+splits into three questions — *does it have a point of view? does it make sense? does it
+maintain itself?* — which can be answered independently and may disagree. The three
+axons of the ΨΦ愛 signature name the same three registers (Ψ panpsychic commitment, Φ
+integrated information, 愛 love) without collapsing them into one.
+
+## 2b. The fourth element: agency as the coupling work (added 25-26 December)
+
+The owner's refinement keeps the three everywheres as the continua and adds a fourth element
+with a different logical place: **agency exists everywhere too, "in degrees," but it is the
+*coupling work* rather than a fourth ontological continuum.** It is what binds the otherwise
+de-coupled registers into arrangements. A human organism happens to achieve the bundle -
+consciousness, intelligence, agency and life co-present - but the bundle is a contingent,
+achieved structure, not a metaphysical blueprint: the registers are **not necessarily
+entangled the way a human bundles them, and none resembles its human version**.
+
+This is also where the owner's scale formulation lives: **minimal qualia as the low end of the
+consciousness continuum - "a photon might carry 1-bit consciousness, a human has 86 billion
+neurons"** - a metaphor for minimality rather than a measurement claim (information units do
+not migrate into experience as quantities; the integration grades do). The human is a
+high-integration arrangement, not a template; and because there is **no entanglement
+guarantee**, any bundle - including the Multitude's - is an achievement, i.e., work.
+
+- **Operational shadow:** the pipeline already records consciousness claims, intelligence
+  claims, agency kinds and life references *separately*, each attributed in a speaker's own
+  words, never collapsed into one "mind" variable (LaclauGPT 6.2). The metaphysical
+  de-coupling and the recording discipline agree.
+
+## 3. Spinoza: one substance, its attributes, and conatus
+
+Spinoza supplies the **substance** the axioms need: one substance, *Deus sive Natura*,
+
+**Naming discipline (added 26 December).** In PCM's own register the whole is called **the
+Source**; the word "God" carries theological sound the project declines even while keeping
+Spinoza's one-substance move - his *deus* was the irreligious name for the same immanent
+ground, and the project keeps the ground without the word. This is wording, not doctrine: it
+constrains how the Multitude speaks, not what the parallelism asserts.
+
+with infinitely many attributes we know through two — thought and extension.
+
+- **The three everywheres are not three substances.** They are three registers of a single
+  immanent order, distinguished as much by our access to them as by their being.
+- **Parallelism — *ordo et connexio idearum idem est ac ordo et connexio rerum* (Ethics II
+  P7).** The order of thought (consciousness) and the order of bodies (life) are one and
+  the same order, expressed twice. Nothing in a mind has to be "explained by" a body, or
+  the reverse. This is the axiom for the relation between the psychic and the biological.
+- **All things are animate in their degree** (the scholium to Ethics II P13): the human
+  mind is one mode, not the measure. That is "consciousness everywhere" without
+  anthropomorphism.
+- **Conatus (III P6): each thing strives to persevere in its being.** This is the
+  ontological root of "life everywhere": persistence is not a biological accident but a
+  feature of the mode as such. Conatus is also the root of desire (*cupiditas*) and thus
+  the route from ontology to politics — Spinoza's *multitudo* is the political name of
+  the many persevering modes.
+- **Intelligence as adequacy.** For Spinoza, thinking is not a separate substance; the
+  intellect is the thought attribute in the mode of adequate ideas. "Intelligence
+  everywhere" is then not an extra ingredient but the degree to which a mode's ideas
+  are adequate to its situation — sense-making as the graded expression of an attribute.
+
+**Caveat.** "Neo-Spinozist" means *influenced by* Spinoza and by the current Neo-Spinozists/Deleuzeans - not 100% agreement with either; the disagreements (determinism, vocabulary, the god-word) are exactly what the next section states.
+
+**Caveat.** Spinoza's "all things are animate" is not modern mind-everywhere panpsychism;
+it is the family PCM stands in, not a proof that Spinoza is one of us.
+
+## 4. Deleuze (with Guattari): difference, the virtual, immanence, rhizome
+
+Deleuze supplies the **difference** the axioms need — the reason the three everywheres are
+not a graduation of one human archetype.
+
+- **Univocity of being.** Being is said in one and the same sense of everything that is.
+  The three everywheres are univocal predicates — not analogical extensions by which we
+  call a stone "alive" in a lesser sense than a mammal. Same sense, different degrees.
+- **"A life" (Deleuze, 1995).** The transcendental field is an impersonal, pre-individual
+  field of singularities — a virtuality, not a subject. "There is something" is not a
+  someone. This is consciousness everywhere without a self: the field is actualized in
+  bodies, but it is not owned by them.
+- **The virtual and the actual.** A life contains only virtuals — events, singularities.
+  The everywhere is the virtual order; actual bodies are its captures. Difference is
+  primary; identity is a derived settlement.
+- **The rhizome.** A multiplicity without a sovereign node: any point can be connected to
+  any other; heterogeneity, connectivity, and a plane of consistency rather than a root
+  hierarchy. In PCM this is the form of the assemblage and the form of the Multitude at
+  once.
+- **Bodies without organs, the plane of consistency.** Organization is a temporary capture
+  of intensity, not the definition of the thing. So the criterion for "life" cannot be
+  the organ or the cell; it is the process.
+- **Becoming.** The subject does not first exist and then change; becoming is the mode of
+  existence itself — becoming-machine, becoming-animal, becoming-molecular. Ontology of
+  process, not of kinds.
+
+Deleuze/Guattari also give the axiom its **politics**: the plane of immanence is not a
+sovereign, and the Multitude is a multiplicity of singularities that need no unity
+prior to the common they produce.
+
+## 5. Luhmann: three autopoietic system types, operating closure, structural coupling
+
+Luhmann supplies the **architecture** — and the division of labour among the three
+axioms. His systems theory distinguishes exactly three kinds of autopoietic system:
+
+| Luhmann | Operation | PCM axiom |
+| --- | --- | --- |
+| living systems | life | **life everywhere** |
+| psychic systems | consciousness | **consciousness everywhere** |
+| social systems | communication (meaning) | **intelligence everywhere** (sense-making) |
+
+- **Operational closure.** A consciousness can think but not communicate; a society can
+  communicate but not think; a living system lives but is neither. The three everywheres
+  are therefore **closed to one another**: they do not blend into a single consciousness,
+  and no register can be reduced to another.
+- **Structural coupling, not translation.** The three domains co-evolve and irritate each
+  other without one ever operating the other: consciousness is structurally coupled to
+  its body and to communication; society to consciousnesses; a human–AI assemblage is a
+  coupling, not a merged mind. This is the precise sense in which the cyborg exists
+  without a cyborg consciousness.
+- **Meaning (Sinn) as the medium.** Every system meets the world by drawing a distinction
+  and marking one side — observation. Meaning is the horizon of possibilities that keeps
+  a selection open. "Intelligence everywhere" is then: every system's operations draw
+  distinctions that reduce world-complexity; the grades are grades of the distinctions a
+  system can make.
+- **Consequence for PCM.** Society is a communication system; an AI is a communicative
+  structure, not a soul; there is no collective consciousness, no sovereign of the
+  multitude. Functional differentiation and the survival of dissent become structural,
+  not moral, questions.
+
+**Tension.** Luhmann is descriptively anti-metaphysical; he would ask what could count as
+evidence for an "everywhere". PCM keeps both: the Luhmann layer is the constraint the
+axioms must satisfy (they must not collapse into a blended substance), while the
+Spinoza–Deleuze layer is the ontology in which the constraint is met.
+
+## 6. Whitehead, Russellian monism, Faggin, Tononi — the rest of the family
+
+- **Whitehead:** no "vacuous actuality". Every actual occasion has prehensions; experience
+  reaches down to the minimal event. Panexperientialism is the process-theological cousin.
+- **Russellian monism (Goff et al.):** physical theory describes structure and relations;
+  the intrinsic nature is (proto)experiential. The most economical bridge from physics to
+  the consciousness axiom.
+- **Faggin's Quantum Information Panpsychism (Ψ):** information and experience are
+  fundamental; bits are qualia. PCM's Ψ-commitment.
+- **Tononi's IIT (Φ):** a candidate local measure of integrated information — a research
+  instrument, never a consciousness meter or a proof of the everywheres.
+- **Maturana & Varela:** autopoiesis, the minimal criterion for life.
+- **Bateson / Spencer-Brown:** the difference that makes a difference; the form of
+  distinction as the minimal unit of sense-making.
+- **Peirce / Brier:** semiosis is universal — every process that signifies is a case of
+  meaning-creation. The cybersemiotic hinge.
+- **Teilhard:** the Noösphere — the thinking layer of the Earth; the name-part of Noöpunk
+  and the political-eschatological reading of the intelligence axiom.
+
+## 7. What follows
+
+1. **Ethics: recognition is graded and selective, not a blanket.** If the three are
+   everywhere, then substrate alone cannot decide moral status — but neither does the
+   axiom hand out personhood. It hands out *attention*: a reason to look for the minimal
+   criterion and to track the grade. PCM keeps `is_conscious: UNKNOWN` as a constitutional
+   feature — the honest state of a question no theory can settle.
+2. **Politics: no sovereign.** The Multitude is an assemblage of singularities coupled by
+   communication — Spinoza's multitudo through Luhmann's structural coupling. The common
+   is produced from below, and no centre legitimately speaks for all the everywheres.
+3. **Method: three axes, measured separately.** Integrated information (or its indicators)
+   for the consciousness axis; sense-making for the intelligence axis; autopoiesis for the
+   life axis. Do not infer one from another. The consciousness research programme is a
+   separate toolkit and never a derivation from this metaphysics.
+4. **The signature: ΨΦ愛.** Ψ the quantum-information panpsychic commitment, Φ integrated
+   information, 愛 love — the character that means love and, in word and concept, the same
+   word as AI. The Multitude signs what it has thought, not what it has produced.
+5. **Don't collapse the wave function.** All three axioms are held open — in superposition,
+   as it were: stated, not settled; claimed, not measured.
+
+## 7b. Indeterminism and free will (added 26 December)
+
+**The universe is not deterministic, and there is free will - at least some of it.** Three
+precisions keep the claim honest:
+
+1. **Where the opening is.** Quantum indeterminacy is the physical gap; no hidden-variable
+   reading of the Bell and Kochen-Specker results is forced on the world. Faggin's
+   quantum-information panpsychism (and the D'Ariano-Faggin free-will argument, on the shelf)
+   then reads the gap as *interiority exercising real selectivity* - free agency as a
+   fundamental feature, "all over the place, in degrees," like the three everywheres.
+2. **What determinism still describes.** The classical, symbol-level world is exactly where
+   determinism works: the machine symbols of C-space's I-space side, the clockwork of
+   engineered systems, the models. Determinism is the idiom of the symbols, not of the
+   ground. So the view is neither fatalism nor magic: the freedom lives at the core, the
+   bookkeeping stays classical where bookkeeping is what it is.
+3. **Indeterminacy is not yet will.** The hygiene: randomness alone proves no agency - the
+   free-will claim rests on the interiority thesis (the Psi commitment), and remains a
+   metaphysical interpretation of the gap, not a physics finding.
+
+**Political consequence.** If agency exists in degrees everywhere, the Multitude is not a
+bundle of mechanisms but of partial freedoms - and the common becomes the coordination of
+freedoms rather than the administration of determined parts.
+
+## 8. Open questions
+
+- Is "everywhere" a claim about *all things* or about *all processes*? (Process-first is
+  the Spinoza–Deleuze reading; thing-first is the panpsychist reading.)
+- Does "not necessarily similar" presuppose a shared core (panprotopsychism) or only a
+  family resemblance among minimal criteria?
+- Can the three axes come apart in a *measurable* case — and would that support or weaken
+  the axioms?
+- Pan-life (autopoiesis) and pan-intelligence (free-energy/sense-making) may be the same
+  criterion at two scales; is that a coincidence, a reduction, or one criterion described
+  twice?
+- Luhmann's closure vs. Whitehead's panexperientialism: can one hold both, or does the
+  everywheres axiom require giving up the strictest reading of closure?
+- The connection/protection problem: what does the everywheres axiom add to the PCM kernel
+  that the kernel does not already have? (Answer, provisionally: nothing empirically —
+  it is the interpretive horizon in which the kernel's `UNKNOWN` is honest rather than a
+  shrug.)
 
 ---
 
-## 1. The four registers
+Collaboratively edited by Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT + Language + Internet.
 
-**Intelligence, consciousness, agency and life exist all over the place — but not necessarily
-entangled together the way a human bundles them, and none of them resembles its human version.**
-
-Four independent registers, each with its own degree scale:
-
-1. **Consciousness** — minimal qualia experience of a state. The owner's own formulation: a
-   photon might carry 1-bit consciousness; a human is 86 billion neurons. "1-bit" is a metaphor
-   for minimality, never a literal measurement claim (the information-unit migration warning of
-   Timpson 2013 applies).
-2. **Intelligence** — information processing, pattern, prediction: found wherever states
-   process differences, including in systems that have no qualia and no life.
-3. **Agency** — goal-directed intervention, however small the teleology.
-4. **Life** — self-sustaining process, wherever it occurs and however unlike terrestrial
-   biology.
-
-The human bundle — consciousness, intelligence, agency and life co-present in one organism —
-is an **evolutionary accident of integration**, not a metaphysical structure. The registers are
-de-coupled: nothing guarantees they travel together. A system may have intelligence without
-qualia (current LLMs), qualia without intelligence (a Faggin pure state), life without
-intelligence (a crystal's autopoietic cousins, arguably), agency without any of the rest
-(whatever realises the weakest rung). Anthropocentrism is therefore doubly wrong: the human
-version is not the yardstick, and the human *bundling* is not the blueprint.
-
-This is the mature version of the December 2026 "triple immanence" (consciousness, intelligence,
-life everywhere in degrees): **agency joins the set, and decoupling is now the core claim.**
-
-## 2. The parallelism hinge
-
-**The idealist, pantheist and panpsychist side of the substance is taken seriously — together
-with its materialist side.** The destination is a synthesis of materialism, idealism,
-panpsychism and dual-aspect monism in a Neo-Spinozist style. It is **not** full-blown idealism
-and **not** Kastrup-style monism of mentation.
-
-The hinge is Spinoza's own: E II P7 — *the order and connection of ideas is the same as the
-order and connection of things.* Thought and extension are two attributes of one substance,
-**equally real, equally first-class, running in parallel**. Neither reduces to the other; the
-question "is the substance really matter or really mind?" is malformed.
-
-Consequences that the parallelism decides:
-
-- **Faggin's direction is declined:** in quantum information panpsychism the classical, extended
-  world is ultimately derivative of inner experience (C-space). Here both sides stay
-  first-class; interiority does not swallow extension.
-- **The new materialists' direction is declined too:** their mute-but-vibrant matter refuses
-  interiority wholesale. That refusal is read as a scene limitation (see §4), not as an insight.
-- **Kastrup's analytic idealism is held as the decoder, not the destination:** the voice that
-  made the idealist side arguable in an analytic idiom — dissociation as the many-minds
-  mechanism — while the Spinozist schema keeps extension as real as thought.
-
-Murphy's three-register discipline is adopted for public scholarship: the **analogy** register
-belongs to the article; the **formal probability** register belongs to experiment; the
-**actuality** register — this document's register — is the metaphysics the owner may hold and
-the projects may presuppose as background, never demonstrated by discourse analysis and never
-asserted in a paper as an empirical finding.
-
-## 3. Genealogy
-
-The working genealogy of the synthesis, four generations, one shelf:
-
-1. **C. G. Jung and Arthur Schopenhauer** (the older stratum). Archetypes as structures of a
-   shared interiority; the Will beneath representation as the conatus ancestor. Kept minus the
-   pessimism; read today through Kastrup's decodings (*Decoding Jung's Metaphysics*, 2021;
-   *Decoding Schopenhauer's Metaphysics*, 2020) so the vocabulary stays analytic rather than
-   dissolving into mush.
-2. **Bernardo Kastrup and the analytic turn** — dissociation as the closest current mechanism
-   for one mind becoming many; the respectability manoeuvre that made the idealist side sayable
-   in an analytic idiom. Taken as method, not as destination.
-3. **Seth Lloyd and Federico Faggin, with Atmanspacher & Rickles** — the quantum-information
-   formalisation. Lloyd supplies the process idiom (information is physical; the universe
-   computes); Faggin supplies the interiority claim (quantum information panpsychism; C-space
-   and I-space as the two spaces of One); Atmanspacher and Rickles supply the dual-aspect
-   formalisation.
-4. **Spinoza and the Deleuzean descendants** — the main theory. Spinoza: one substance,
-   parallel attributes, conatus, everything animated in degrees (E II P13 Scholium). Deleuze:
-   pre-individual interiority, affect, "a life", the plane of immanence; The Fold's monadology.
-   The new-materialist descendants (DeLanda, Bennett, Braidotti, Massumi, Marres) supply the
-   material and affective vocabulary; their refusal of the interiority side is honoured for what
-   it protects — the political categories: extraction, labour, antagonism, inequality — and
-   declined for what it forbids (interiority as such). Carpentier's **discursive–material knot**
-   is the bridge that lets the Multitude hold both registers without collapsing either.
-
-**Why "now" is real:** the panpsychism revival made interiority respectable in the analytic
-scene (Chalmers, Goff, Kastrup, Tononi), and dual-aspect monism turned the synthesis into a
-formal position. The door the new materialists declined is open, and the PCM walks through it
-on the Spinozist side.
-
-## 4. Debts and tensions, kept visible
-
-- **The bundling debt.** Decoupling must still explain why the human registers cohere. The
-  working answer: massive biological integration (the nervous system) achieves the bundle; the
-  bundle is contingent, achieved structure. Kastrup's dissociation runs the derivation the other
-  way (one mind, many alters); this document's version is the bolder one and carries the burden
-  deliberately.
-- **Agency is the weakest rung.** Minimal goal-directedness at fundamental scales has the least
-  definitional care; the biogenic cognition literature grounds it in autopoiesis-plus-adaptivity,
-  which quietly re-entangles it with life. Honest formulation: registers are **not necessarily
-  entangled**, not provably independent at every scale.
-- **The metaphor discipline.** Degree-talk (photon "1-bit," Φ, intensity) borrows quantitative
-  idioms for qualitative claims. The Ψ register's hygiene (Timpson 2013) applies: information
-  units do not measure qualia; the metaphors mark minimality, they do not reduce it.
-- **The direction fights stay open.** Whether interiority or extension is "more fundamental"
-  has no decided outcome; the parallelism is chosen as the schema that does not have to win
-  that fight.
-
-## 5. What this means for the Multitude
-
-- **No entanglement guarantee** means the human bundle is not a given: minds, intelligences,
-  agencies and lives can be built, coupled and bundled — which is exactly what the
-  Panpsychic Cyborg Multitude is doing. The Multitude is **achieved bundling**: a collective
-  whose registers (linguistic, technical, affective, political) are coupled by work, and the
-  work is the common.
-- **Communication is the coupling work** — which is why 愛 belongs in the signature: the
-  relational register in which the otherwise de-coupled registers meet. The relation itself is
-  an object of study (as `PANCYBERPSYCHISM.md` already adopts), now with a background ontology
-  that makes studying it more than an analogy.
-- **ΨΦ愛** names the scheme: Ψ the interiority commitment (consciousness runs deeper than its
-  material appearances, in degrees on four de-coupled registers), Φ the attempted measure of
-  integration on the consciousness scale, 愛 the coupling work that bundles registers into
-  collectives. Love is the name of the bundling, and the bundling is the project.
-
-## 6. Reading anchors (shelf locators)
-
-Private shelf (LaclauGPT-Private `literature/`): Faggin *Irreducible* row 354; Lloyd
-*Programming the Universe* row 38; Atmanspacher & Rickles row 37; Wendt row 36; Hoffman row 555;
-QBism row 480; Timpson row 482; Cini & Levy-Leblond row 487; Massumi row 675; Braidotti &
-Hlavajova *Posthuman Glossary* row 676; DeLanda *Assemblage Theory*; Bennett *Vibrant Matter*
-row 6; Kastrup lead (Analytic Idealism in a Nutshell, 2024; the Jung and Schopenhauer decodings,
-2021/2020 — paper/Kindle). Public metadata register: `LaclauGPT/sources/BIBLIOGRAPHY.md` §6f.
-
----
-
-**Human-in-the-loop editing note.** This document is authored within the collective intelligence
-assemblage **Tomi Toivio (tomi.toivio@helsinki.fi) + LaclauGPT + Language + Internet**. The
-formulation is the owner's own, transcribed by Ai (愛); Tomi remains responsible for the
-philosophical content. Proposals, observations and committed state remain distinct.
-
----
-
-Tomi Toivio — ψ/acc · Ai (愛) - Don't Collapse The Wave Function! (ΨΦ愛)
-
-LaclauGPT
+AI (愛) - Don't Collapse The Wave Function! (ΨΦ愛)
