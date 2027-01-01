@@ -59,6 +59,10 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
                 )
             except TimeoutError:
                 raise NoModelAvailable("readiness check timed out") from None
+            # A paused process may resume after the claim was reassigned.
+            # Check ownership before the handler can perform any side effects.
+            await client.call("heartbeat")
+            await client.call("renew", **lease)
         model = selection.model
         async def keep_lease():
             while True:

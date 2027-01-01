@@ -183,3 +183,40 @@ def test_a_non_positive_readiness_timeout_is_refused(queue):
     with pytest.raises(ValueError, match="readiness timeout"):
         asyncio.run(work_once(Client(), "demo", "sample", {"analysis": Skill("1", run)},
                               readiness=object(), readiness_timeout=0))
+
+
+def test_reassigned_during_readiness_never_starts_stale_handler(queue):
+    from types import SimpleNamespace
+
+    queue.clock = lambda: 100
+    queue.policy.allow("task.worker", "coordination", authors=("second",))
+    for action in ("claim", "execute.*"):
+        queue.policy.allow("task." + action, "demo/sample", authors=("second",))
+    task = queue.submit("worker", **SCOPE, kind="analysis", request_key="one", payload_ref="ref:x")
+    executed = []
+
+    class Client:
+        def __init__(self, actor):
+            self.actor = actor
+
+        async def call(self, operation, **args):
+            return getattr(queue, operation)(self.actor, **args)
+
+    async def run(row, model):
+        executed.append(model)
+        return "ref:answer"
+
+    skills = {"analysis": Skill("1", run)}
+
+    class PausedProbe:
+        def select(self, *args):
+            # Simulate the original process being suspended past the 120 s lease.
+            queue.clock = lambda: 221
+            assert asyncio.run(work_once(Client("second"), "demo", "sample", skills)) == task
+            return SimpleNamespace(model=LOCAL, requested=LOCAL)
+
+    with pytest.raises(PermissionError):
+        asyncio.run(work_once(Client("worker"), "demo", "sample", skills,
+                              readiness=PausedProbe(), readiness_timeout=38))
+    assert executed == [CLOUD]
+    assert queue.status("worker", task_id=task)["state"] == "completed"
