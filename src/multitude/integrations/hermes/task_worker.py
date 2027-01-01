@@ -41,8 +41,8 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         raise ValueError("use either readiness or probe")
     if not 0 < heartbeat_interval < 60:
         raise ValueError("heartbeat interval must be less than worker TTL")
-    if readiness_timeout <= 0:
-        raise ValueError("readiness timeout must be positive")
+    if not readiness_timeout > 0 or (readiness is not None and readiness_timeout >= 60 - heartbeat_interval):
+        raise ValueError("readiness timeout must be positive and leave time for a heartbeat before worker TTL")
     await client.call("heartbeat")
     task = await client.call("claim", project=project, dataset=dataset, kinds=list(skills))
     if task is None:

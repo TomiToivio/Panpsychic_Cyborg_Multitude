@@ -28,6 +28,11 @@ class OllamaReadiness:
     grants: frozenset[tuple[str, str, str, str]]
     tool_skills: frozenset[str] = frozenset()
     port: int = 11434
+    socket_timeout: float = 5
+
+    def __post_init__(self):
+        if not 0 < self.socket_timeout < 60:
+            raise ValueError("socket timeout must be positive and below worker TTL")
 
     def select(self, project, dataset, kind):
         def available(model):
@@ -56,7 +61,7 @@ class OllamaReadiness:
     def _chat(self, model, prompt, **options):
         body = json.dumps({"model": model, "stream": False, **options,
                            "messages": [{"role": "user", "content": prompt}]})
-        conn = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn = HTTPConnection("127.0.0.1", self.port, timeout=self.socket_timeout)
         try:
             conn.request("POST", "/api/chat", body, {"Content-Type": "application/json"})
             with conn.getresponse() as response:
