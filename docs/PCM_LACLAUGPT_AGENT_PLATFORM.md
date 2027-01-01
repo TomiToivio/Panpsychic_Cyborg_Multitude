@@ -181,6 +181,14 @@ check = OllamaReadiness(
 await run_worker(client, [("demo", "public")], skills, readiness=check)
 ```
 
+For a slow local cold start, configure both timeouts in the worker process. For example, set
+`socket_timeout=34` on `OllamaReadiness` and `readiness_timeout=38` on `work_once` or `run_worker`.
+Defaults remain 5 seconds per socket operation and 25 seconds for selection across all probes.
+Allow time for a second tool check, if required. The selection timeout plus the heartbeat interval
+must stay below the 60-second worker TTL. A timed-out selection releases the task without running
+the handler. The underlying blocking call may still finish in its thread. Increasing these limits
+does not authorise another route or a model warm-up request.
+
 The check sends fixed synthetic prompts to the loopback [Ollama chat API](https://docs.ollama.com/api/chat)
 before each model-backed execution. It verifies the returned model name and a JSON readiness flag.
 Tool skills also need a valid dummy function request. No returned function runs. These calls cost capacity.

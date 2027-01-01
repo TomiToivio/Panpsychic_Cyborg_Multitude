@@ -25,8 +25,12 @@ class Skill:
     run: Callable[[dict, str], Awaitable[str | None]]
 
 
+DEFAULT_READINESS_TIMEOUT = 25.0
+
+
 async def work_once(client, project, dataset, skills: dict[str, Skill], *, heartbeat_interval=20,
-                   probe=always_available, readiness=None):
+                   probe=always_available, readiness=None,
+                   readiness_timeout: float = DEFAULT_READINESS_TIMEOUT):
     """Execute one available task; handlers return only opaque result references.
 
     A handler that schedules children can return None to yield the parent.
@@ -37,6 +41,8 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         raise ValueError("use either readiness or probe")
     if not 0 < heartbeat_interval < 60:
         raise ValueError("heartbeat interval must be less than worker TTL")
+    if not readiness_timeout > 0 or (readiness is not None and readiness_timeout >= 60 - heartbeat_interval):
+        raise ValueError("readiness timeout must be positive and leave time for a heartbeat before worker TTL")
     await client.call("heartbeat")
     task = await client.call("claim", project=project, dataset=dataset, kinds=list(skills))
     if task is None:
@@ -48,10 +54,15 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
         else:
             try:
                 selection = await asyncio.wait_for(
-                    asyncio.to_thread(readiness.select, project, dataset, task["kind"]), 25
+                    asyncio.to_thread(readiness.select, project, dataset, task["kind"]),
+                    readiness_timeout,
                 )
             except TimeoutError:
                 raise NoModelAvailable("readiness check timed out") from None
+            # A paused process may resume after the claim was reassigned.
+            # Check ownership before the handler can perform any side effects.
+            await client.call("heartbeat")
+            await client.call("renew", **lease)
         model = selection.model
         async def keep_lease():
             while True:
@@ -90,7 +101,8 @@ async def work_once(client, project, dataset, skills: dict[str, Skill], *, heart
     return task["id"]
 
 
-async def run_worker(client, scopes, skills, *, poll_interval=2, probe=always_available, readiness=None):
+async def run_worker(client, scopes, skills, *, poll_interval=2, probe=always_available,
+                     readiness=None, readiness_timeout: float = DEFAULT_READINESS_TIMEOUT):
     """Run until cancelled; one job at a time, round-robin across allowed scopes."""
     scopes = tuple(scopes)
     if not scopes or poll_interval <= 0:
@@ -103,7 +115,7 @@ async def run_worker(client, scopes, skills, *, poll_interval=2, probe=always_av
             while eligible:
                 try:
                     await work_once(client, project, dataset, eligible, probe=probe,
-                                    readiness=readiness)
+                                    readiness=readiness, readiness_timeout=readiness_timeout)
                     break
                 except _CapacityLoss as unavailable:
                     del eligible[unavailable.kind]
