@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Issue #100 one-task local Ollama pilot (owner decision, 1 Jan 2027).
+"""Issue #100 offline pilot reference. The original approval has been consumed.
 
 Runs one synthetic task through the signed queue and one worker step against a local
 Ollama model, and verifies that the handler executed by comparing the stored result
 reference with the SHA-256 of the model answer. Readiness and routing are checked
 separately; a passing probe alone is not evidence.
 
-    python tools/pilot_one_task_local.py
-    python tools/pilot_one_task_local.py --model gemma4:e4b
+A new run requires separate operator approval and a shared single-executor claim.
+The confirmation flag is an accident guard only. It cannot provide that claim.
 
 The model argument must match the declared route for the `rag` skill (tier 2:
 gemma4:e4b); any other value cannot be selected by `work_once` and is rejected here.
@@ -61,13 +61,22 @@ def ollama_chat(prompt: str, model: str = MODEL) -> str:
             data = json.loads(response.read())
     finally:
         conn.close()
-    if data.get("error"):
-        raise RuntimeError(data["error"])
+    if data.get("error") or data.get("done") is not True or data.get("model") != model:
+        raise RuntimeError("incomplete or unexpected local provider reply")
     return data["message"]["content"].strip()
 
 
 async def main() -> int:
-    work = Path(tempfile.mkdtemp(prefix="pcm-pilot-"))
+    with tempfile.TemporaryDirectory(prefix="pcm-pilot-") as work:
+        transport = InMemoryTransport()
+        await transport.start()
+        try:
+            return await run_task(Path(work), transport)
+        finally:
+            await transport.stop()
+
+
+async def run_task(work, transport) -> int:
     ids = {name: ensure_node_identity(str(work / name))
            for name in ("server", "producer", "worker")}
 
@@ -78,8 +87,6 @@ async def main() -> int:
     policy.allow("task.claim", "demo/public", authors=(ids["worker"]["did"],))
     policy.allow("task.execute.rag", "demo/public", authors=(ids["worker"]["did"],))
 
-    transport = InMemoryTransport()
-    await transport.start()
     queue = TaskQueue(work / "pilot.db", policy)
     await TaskServer(queue, ids["server"]).serve(transport)
 
@@ -116,7 +123,6 @@ async def main() -> int:
         "result_ref": status["result"],
         "handler_calls": calls,
         "elapsed_s": elapsed,
-        "workdir": str(work),
         "checks": {
             "handler_executed": len(calls) == 1,
             "model_answered": bool(calls and calls[0]["answer"]),
@@ -127,18 +133,25 @@ async def main() -> int:
         },
     }
     print(json.dumps(evidence, indent=2, ensure_ascii=False))
-    await transport.stop()
     return 0 if all(evidence["checks"].values()) else 1
 
 
-if __name__ == "__main__":
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=MODEL,
                         help="local Ollama model to call; must equal the declared rag route model")
-    args = parser.parse_args()
+    parser.add_argument("--confirm-new-approval", action="store_true",
+                        help="confirm fresh operator approval and exclusive claim")
+    args = parser.parse_args(argv)
     route_model = route_for("rag")[1]
     if args.model != route_model:
         parser.error(f"--model {args.model!r} does not match the declared rag route model {route_model!r}; "
                      "work_once selects the route model, so a different grant can never be selected")
-    MODEL = args.model
+    if not args.confirm_new_approval:
+        parser.error("requires new operator approval and a shared exclusive claim")
+    return args
+
+
+if __name__ == "__main__":
+    MODEL = parse_args().model
     raise SystemExit(asyncio.run(main()))
